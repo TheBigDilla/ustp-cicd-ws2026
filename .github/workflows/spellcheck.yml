@@ -1,0 +1,23 @@
+
+name: Spellcheck Markdown
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spellcheck:
+    name: Spellcheck Markdown
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Spellcheck Markdown files
+        uses: matheus23/md-spellcheck-action@v4.2.2
+        with:
+          files-to-check: "**/*.md"
+          words-to-ignore-file: .github/spellcheck-ignore.txt
