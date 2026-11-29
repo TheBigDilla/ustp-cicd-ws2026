@@ -1,0 +1,25 @@
+
+# Technologies
+vscode
+GitHub
+Git
+GitHub Pages
+GitHub Actions
+TypeScript
+JavaScript
+Node.js
+npm
+Vite
+Vitest
+Dependabot
+DevOps
+CODEOWNERS
+CI/CD
+Tetris
+USTP
+README
+Markdown
+Hunspell
+YAML
+JUnit
+ZIP
