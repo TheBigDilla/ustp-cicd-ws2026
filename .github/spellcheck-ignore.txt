@@ -1,25 +1,29 @@
 
 # Technologies
 vscode
-GitHub
-Git
-GitHub Pages
-GitHub Actions
-TypeScript
-JavaScript
-Node.js
+github
+git
+typescript
+javascript
+js
+node.js
 npm
-Vite
-Vitest
-Dependabot
-DevOps
-CODEOWNERS
-CI/CD
-Tetris
-USTP
-README
-Markdown
-Hunspell
-YAML
-JUnit
-ZIP
+vite
+vitest
+dependabot
+devops
+codeowners
+ci/cd
+tetris
+ustp
+readme
+markdown
+hunspell
+yaml
+junit
+zip
+
+# Technical terms
+http
+localhost
+randomizer
