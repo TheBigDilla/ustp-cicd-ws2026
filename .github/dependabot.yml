@@ -1,0 +1,18 @@
+
+version: 2
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/typescript-tetris-game-1.0.0"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Vienna"
+
+    open-pull-requests-limit: 1
+
+    groups:
+      all-dependencies:
+        patterns:
+          - "*"
