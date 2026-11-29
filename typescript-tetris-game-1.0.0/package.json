@@ -11,8 +11,8 @@
     "test:ci": "vitest run --reporter=junit --outputFile=test-results/junit.xml"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
-    "vite": "^6.0.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
 }
