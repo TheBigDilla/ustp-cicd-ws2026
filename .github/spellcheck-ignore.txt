@@ -1,9 +1,9 @@
-
 # Technologies
 vscode
 github
 git
 typescript
+TypeScript
 javascript
 js
 node.js
@@ -12,6 +12,7 @@ vite
 vitest
 dependabot
 devops
+DevOps
 codeowners
 ci/cd
 tetris
@@ -21,9 +22,8 @@ markdown
 hunspell
 yaml
 junit
+JUnit
 zip
-
-# Technical terms
 http
 localhost
 randomizer
