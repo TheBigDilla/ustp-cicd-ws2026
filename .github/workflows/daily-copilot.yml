@@ -73,29 +73,39 @@ jobs:
           TITLE="Tag ${DAY}/${TOTAL_DAYS}: kleine Verbesserung"
           BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute genau EINE kleine Verbesserung um, die zum Twist passt. Ergänze Tests und einen Eintrag in DEVLOG.md."
 
-          # Do not create the same day twice (e.g. after a manual test)
+          # Reuse an existing issue for this day (e.g. after a manual test or a failed run)
           EXISTING=$(gh api "repos/${REPO}/issues?state=all&per_page=100" \
-            --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"Tag ${DAY}/${TOTAL_DAYS}:\"))] | .[0].number // empty")
+            --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"Tag ${DAY}/${TOTAL_DAYS}:\"))] | .[0] // empty")
+
           if [ -n "$EXISTING" ]; then
-            echo "Issue for day ${DAY} already exists: #${EXISTING}. Skipping."
-            exit 0
+            NUMBER=$(echo "$EXISTING" | jq -r '.number')
+            if echo "$EXISTING" | jq -e '[.assignees[].login] | any(test("copilot"; "i"))' > /dev/null; then
+              echo "Issue #${NUMBER} for day ${DAY} already exists and is assigned to Copilot. Skipping."
+              exit 0
+            fi
+            echo "Issue #${NUMBER} for day ${DAY} exists but is not assigned to Copilot. Assigning now."
+          else
+            NUMBER=$(gh api "repos/${REPO}/issues" \
+              -f title="$TITLE" \
+              -f body="$BODY" \
+              --jq '.number')
+            echo "Created issue #${NUMBER}"
           fi
 
-          NUMBER=$(gh api "repos/${REPO}/issues" \
-            -f title="$TITLE" \
-            -f body="$BODY" \
-            --jq '.number')
-          echo "Created issue #${NUMBER}"
-
           # Assign the Copilot coding agent
-          RESPONSE=$(gh api "repos/${REPO}/issues/${NUMBER}/assignees" \
-            -X POST \
-            -f 'assignees[]=copilot-swe-agent[bot]')
+          if ! RESPONSE=$(gh api "repos/${REPO}/issues/${NUMBER}/assignees" \
+                -X POST \
+                -f 'assignees[]=copilot-swe-agent[bot]' 2>&1); then
+            echo "GitHub API response:"
+            echo "$RESPONSE"
+            echo "::error::Assigning Copilot to issue #${NUMBER} failed. Check that the Copilot coding agent is enabled for this repository and that COPILOT_PAT has read/write access to Actions, Contents, Issues and Pull requests."
+            exit 1
+          fi
           ASSIGNED=$(echo "$RESPONSE" | jq -r '[.assignees[].login] | join(",")')
           echo "Assignees: ${ASSIGNED}"
 
           if ! echo "$ASSIGNED" | grep -qi "copilot"; then
-            echo "::error::Copilot was not assigned to issue #${NUMBER}. Check that the Copilot coding agent is enabled for this repository and that COPILOT_PAT is a user token with write access to issues, pull requests and contents."
+            echo "::error::Copilot was not assigned to issue #${NUMBER}. The Copilot coding agent is probably not enabled for this repository."
             exit 1
           fi
 
