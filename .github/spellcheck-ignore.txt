@@ -27,3 +27,15 @@ zip
 http
 localhost
 randomizer
+# Project words
+copilot
+Copilot
+devlog
+Devlog
+spellcheck
+Spellcheck
+shapeshifter
+Shapeshifter
+debuffs
+switchable
+linter

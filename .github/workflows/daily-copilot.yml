@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           TITLE="Tag ${DAY}/${TOTAL_DAYS}: kleine Verbesserung"
-          BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute genau EINE kleine Verbesserung um, die zum Twist passt. Ergänze Tests und einen Eintrag in DEVLOG.md."
+          BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute (Tag ${DAY} von ${TOTAL_DAYS}) genau EINE kleine Verbesserung um, die zum Twist passt. Befolge die Regeln aus .github/copilot-instructions.md. Ergänze Tests und einen Eintrag in DEVLOG.md."
 
           # Reuse an existing issue for this day (e.g. after a manual test or a failed run)
           EXISTING=$(gh api "repos/${REPO}/issues?state=all&per_page=100" \
