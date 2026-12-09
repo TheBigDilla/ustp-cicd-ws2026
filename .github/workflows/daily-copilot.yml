@@ -1,0 +1,102 @@
+name: Daily Copilot Issue
+
+on:
+  schedule:
+    # 06:00 UTC = 07:00 Austrian time (CET, winter time)
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day number (1-30). Leave empty to calculate it from the start date."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: daily-copilot
+  cancel-in-progress: false
+
+env:
+  START_DATE: "2026-12-10"
+  TOTAL_DAYS: "30"
+
+jobs:
+  create-issue:
+    name: Create issue and assign Copilot
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Determine day number
+        id: day
+        env:
+          INPUT_DAY: ${{ github.event.inputs.day }}
+        run: |
+          if [ -n "$INPUT_DAY" ]; then
+            DAY="$INPUT_DAY"
+          else
+            TODAY=$(TZ=Europe/Vienna date +%Y-%m-%d)
+            DIFF=$(( ( $(date -ud "$TODAY" +%s) - $(date -ud "$START_DATE" +%s) ) / 86400 ))
+            DAY=$(( DIFF + 1 ))
+          fi
+
+          if ! [[ "$DAY" =~ ^[0-9]+$ ]] || [ "$DAY" -lt 1 ] || [ "$DAY" -gt "$TOTAL_DAYS" ]; then
+            echo "Day $DAY is outside 1-$TOTAL_DAYS. Nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Day: $DAY"
+          echo "day=$DAY" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Check COPILOT_PAT secret
+        if: steps.day.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret COPILOT_PAT is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Create issue and assign Copilot
+        if: steps.day.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_PAT }}
+          REPO: ${{ github.repository }}
+          DAY: ${{ steps.day.outputs.day }}
+        run: |
+          set -euo pipefail
+          TITLE="Tag ${DAY}/${TOTAL_DAYS}: kleine Verbesserung"
+          BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute genau EINE kleine Verbesserung um, die zum Twist passt. Ergänze Tests und einen Eintrag in DEVLOG.md."
+
+          # Do not create the same day twice (e.g. after a manual test)
+          EXISTING=$(gh api "repos/${REPO}/issues?state=all&per_page=100" \
+            --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"Tag ${DAY}/${TOTAL_DAYS}:\"))] | .[0].number // empty")
+          if [ -n "$EXISTING" ]; then
+            echo "Issue for day ${DAY} already exists: #${EXISTING}. Skipping."
+            exit 0
+          fi
+
+          NUMBER=$(gh api "repos/${REPO}/issues" \
+            -f title="$TITLE" \
+            -f body="$BODY" \
+            --jq '.number')
+          echo "Created issue #${NUMBER}"
+
+          # Assign the Copilot coding agent
+          RESPONSE=$(gh api "repos/${REPO}/issues/${NUMBER}/assignees" \
+            -X POST \
+            -f 'assignees[]=copilot-swe-agent[bot]')
+          ASSIGNED=$(echo "$RESPONSE" | jq -r '[.assignees[].login] | join(",")')
+          echo "Assignees: ${ASSIGNED}"
+
+          if ! echo "$ASSIGNED" | grep -qi "copilot"; then
+            echo "::error::Copilot was not assigned to issue #${NUMBER}. Check that the Copilot coding agent is enabled for this repository and that COPILOT_PAT is a user token with write access to issues, pull requests and contents."
+            exit 1
+          fi
+
+          echo "### Day ${DAY}: issue #${NUMBER} assigned to Copilot" >> "$GITHUB_STEP_SUMMARY"
