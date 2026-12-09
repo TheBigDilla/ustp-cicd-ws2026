@@ -39,3 +39,7 @@ Shapeshifter
 debuffs
 switchable
 linter
+DOM
+roadmap
+Roadmap
+backticks
