@@ -4,7 +4,7 @@ This roadmap guides the 30 days of daily development for Vector Blocks. It is a 
 
 ## Vision
 
-A classic Tetris that learns new tricks every day. On day 1 it is a clean, familiar game. On day 30 it is a surprising game with its own rules, events and personality, and every step of the way is documented.
+A block puzzle that starts with familiar falling-block gameplay and gradually becomes its own game. Players travel through distinct worlds with themed blocks, unexpected events and new ways to compete. Every step of the way is documented.
 
 ## Rules for every day
 
@@ -52,27 +52,30 @@ Status values: planned, done, changed, skipped.
 | 18 | Bonus item: zap the bottom row | planned |
 | 19 | Penalty event: fog hides the next piece preview for a while | planned |
 | 20 | Penalty event: mirrored controls for a short time, with a warning | planned |
-| 21 | Color themes that change with the level | planned |
+| 21 | World progression: level ranges get their own names, backgrounds and block palettes | planned |
 
 ### Week 4: Polish and presentation
 
 | Day | Idea | Status |
 | --- | --- | --- |
-| 22 | Game modes: Classic, Chaos and Zen, chosen from a menu | planned |
-| 23 | Separate best scores for every mode | planned |
-| 24 | Replay: record the inputs of the last game and play them back | planned |
-| 25 | Share a seed code so friends can play the same game | planned |
-| 26 | Accessibility: color vision friendly palette and reduced motion option | planned |
-| 27 | Touch controls for phones and tablets | planned |
-| 28 | Balance pass: collect all tuning values in one configuration file and tune them | planned |
-| 29 | About screen that shows the current version and a short summary of the devlog | planned |
+| 22 | Add the first world-themed block with a distinct, tested gameplay effect | planned |
+| 23 | Game modes: Classic, Chaos and Zen, chosen from a menu | planned |
+| 24 | Separate best scores for every mode | planned |
+| 25 | Local 1v1: two players use separate boards on one device; the first to top out loses | planned |
+| 26 | Replay: record the inputs of the last game and play them back | planned |
+| 27 | Share a seed code so friends can play the same game | planned |
+| 28 | Accessibility: color vision friendly palette and reduced motion option | planned |
+| 29 | Touch controls for phones and tablets | planned |
 | 30 | Demo mode where the computer plays by itself for the presentation, plus final polish | planned |
 
 ## Ideas parking lot
 
 Add ideas here when you think of something good but have no day for it yet.
 
-- Two player mode on one keyboard
+- Online multiplayer: consider only after the local 1v1 works; it needs a networking design and should not block the single-player game
 - Weekly challenge with a fixed seed
 - Achievements, for example "clear four lines with one piece"
 - Music that speeds up with the level
+- More world-themed blocks, added one at a time so each effect can be tested and balanced
+- Balance pass: collect all tuning values in one configuration file and tune them
+- About screen that shows the current version and a short summary of the devlog
