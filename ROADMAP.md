@@ -22,7 +22,7 @@ Status values: planned, done, changed, skipped.
 
 | Day | Idea | Status |
 | --- | --- | --- |
-| 1 | Add a settings panel with simple on and off switches for upcoming mechanics | planned |
+| 1 | Add a settings panel with simple on and off switches for upcoming mechanics | done |
 | 2 | Daily seed: pieces come from a seeded random number generator, the seed is shown on screen | planned |
 | 3 | Line clear animation with a short flash and falling particles | planned |
 | 4 | Sound effects for move, rotate, lock and clear, with a mute switch | planned |

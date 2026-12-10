@@ -69,3 +69,19 @@ export function collision(
     }),
   );
 }
+
+export function getGhostY(
+  piece: Piece,
+  board: Board,
+  enabled = true,
+): number | null {
+  if (!enabled) return null;
+
+  let ghostY = piece.y;
+
+  while (!collision(piece, board, 0, ghostY - piece.y + 1)) {
+    ghostY++;
+  }
+
+  return ghostY;
+}
