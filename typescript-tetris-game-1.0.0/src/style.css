@@ -78,6 +78,16 @@ h1 span { color: #b48aff; }
 .controls-card .panel-label { height: 37px; font-size: 8px; }
 .control-row { height: 28px; display: flex; justify-content: space-between; align-items: center; color: #8590a5; font-size: 8px; letter-spacing: .04em; }
 kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; padding: 0 4px; border: 1px solid rgba(156,171,199,.2); border-bottom-color: rgba(156,171,199,.32); border-radius: 3px; background: #1a2030; color: #c4cada; font: 8px var(--mono); }
+.settings-card { margin-top: 10px; padding: 0 11px 9px; border: 1px solid rgba(157,171,199,.12); border-radius: 5px; background: rgba(17,22,34,.7); }
+.settings-card summary { height: 34px; cursor: pointer; list-style: none; }
+.settings-card summary::-webkit-details-marker { display: none; }
+.settings-toggle { min-height: 24px; display: flex; align-items: center; justify-content: space-between; color: #8590a5; font: 8px var(--mono); letter-spacing: .04em; cursor: pointer; }
+.settings-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.toggle-track { width: 27px; height: 15px; position: relative; border: 1px solid rgba(156,171,199,.25); border-radius: 9px; background: #1a2030; }
+.toggle-track::after { position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #788195; content: ''; transition: transform .15s, background-color .15s; }
+.settings-toggle input:checked + .toggle-track { border-color: #9c78da; background: #493768; }
+.settings-toggle input:checked + .toggle-track::after { transform: translateX(12px); background: #d7c1ff; }
+.settings-toggle input:focus-visible + .toggle-track { outline: 2px solid #b48aff; outline-offset: 2px; }
 .page-footer { min-height: 65px; display: flex; justify-content: space-between; align-items: center; color: #677187; font-size: 8px; letter-spacing: .11em; }
 .footer-accent { color: #a68ae3; }
 .text-button { padding: 8px 0; border: 0; background: none; color: #aab3c5; font-size: 8px; letter-spacing: .1em; cursor: pointer; }
@@ -112,6 +122,9 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   .right-panel .next-panel { padding: 4px 3px 7px; }
   .controls-card { margin-top: 12px; padding: 0 5px 5px; }
   .controls-card .panel-label { height: 30px; }
+  .settings-card { padding: 0 5px 5px; }
+  .settings-card summary { height: 30px; }
+  .settings-toggle { font-size: 6px; }
   .control-row { height: 24px; font-size: 6px; }
   kbd { min-width: 15px; height: 15px; padding: 0 2px; font-size: 6px; }
   .page-footer { font-size: 7px; }

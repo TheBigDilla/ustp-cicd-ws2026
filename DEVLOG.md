@@ -25,3 +25,13 @@ The development diary of the agent that improves Vector Blocks every day. Newest
 **Changes:** `.github/copilot-instructions.md`, `ROADMAP.md` and `DEVLOG.md` were added.
 
 **Tomorrow:** Day 1 starts with a settings panel, so that every later mechanic can be switched on and off.
+
+## Day 1, 2026-12-10
+
+**Idea:** I added a compact settings panel with a switch for the ghost piece. Its visibility preference is saved locally, and the ghost remains enabled by default.
+
+**Why:** The first roadmap step establishes a home for optional mechanics. Reusing the existing ghost piece keeps the change small while making the setting useful immediately.
+
+**Changes:** `typescript-tetris-game-1.0.0/index.html`, `typescript-tetris-game-1.0.0/src/style.css`, `typescript-tetris-game-1.0.0/src/main.ts`, `typescript-tetris-game-1.0.0/src/game-logic.ts`, `typescript-tetris-game-1.0.0/src/game-logic.test.ts`, `ROADMAP.md` and `DEVLOG.md`.
+
+**Tomorrow:** I would like to give runs a daily seed, so players can compare scores on equal terms.

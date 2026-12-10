@@ -9,6 +9,7 @@ import {
   createPiece,
   collision,
   rotate,
+  getGhostY,
 } from './game-logic';
 
 
@@ -67,6 +68,7 @@ const bestElement = getElement<HTMLElement>('#best');
 const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const holdStatus = getElement<HTMLElement>('#hold-status');
+const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
 
 // Canvas-Kontexte
 const context = getCanvasContext(gameCanvas);
@@ -88,6 +90,18 @@ let paused = false;
 let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
+let ghostEnabled = readGhostSetting();
+
+ghostToggle.checked = ghostEnabled;
+ghostToggle.addEventListener('change', () => {
+  ghostEnabled = ghostToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-ghost', String(ghostEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
 
 function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
@@ -253,6 +267,14 @@ function readBest(): number {
   }
 }
 
+function readGhostSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-ghost') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
@@ -386,24 +408,22 @@ function drawBoard(): void {
   );
 
   if (!gameOver) {
-    let ghostY = active.y;
+    const ghostY = getGhostY(active, board, ghostEnabled);
 
-    while (!collision(active, board, 0, ghostY - active.y + 1)) {
-      ghostY++;
+    if (ghostY !== null) {
+      active.matrix.forEach((row, y) =>
+        row.forEach((value, x) => {
+          if (!value || ghostY + y < 0) return;
+
+          const px = (active.x + x) * CELL;
+          const py = (ghostY + y) * CELL;
+
+          context.strokeStyle = 'rgba(190, 204, 229, 0.32)';
+          context.lineWidth = 1;
+          context.strokeRect(px + 3.5, py + 3.5, CELL - 7, CELL - 7);
+        })
+      );
     }
-
-    active.matrix.forEach((row, y) =>
-      row.forEach((value, x) => {
-        if (!value || ghostY + y < 0) return;
-
-        const px = (active.x + x) * CELL;
-        const py = (ghostY + y) * CELL;
-
-        context.strokeStyle = 'rgba(190, 204, 229, 0.32)';
-        context.lineWidth = 1;
-        context.strokeRect(px + 3.5, py + 3.5, CELL - 7, CELL - 7);
-      })
-    );
 
     active.matrix.forEach((row, y) =>
       row.forEach((value, x) => {

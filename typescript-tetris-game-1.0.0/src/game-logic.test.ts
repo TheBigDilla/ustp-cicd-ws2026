@@ -8,6 +8,7 @@ import {
   createPiece,
   rotate,
   collision,
+  getGhostY,
 } from './game-logic';
 
 describe('createBoard', () => {
@@ -143,5 +144,25 @@ describe('collision', () => {
     piece.y = -1;
 
     expect(collision(piece, board)).toBe(false);
+  });
+});
+
+describe('getGhostY', () => {
+  it('finds the landing row on an empty board', () => {
+    const piece = createPiece('O');
+
+    expect(getGhostY(piece, createBoard())).toBe(ROWS - piece.matrix.length);
+  });
+
+  it('stops above occupied cells', () => {
+    const board = createBoard();
+    const piece = createPiece('O');
+    board[ROWS - 1][piece.x] = 'T';
+
+    expect(getGhostY(piece, board)).toBe(ROWS - piece.matrix.length - 1);
+  });
+
+  it('returns null when the ghost piece is disabled', () => {
+    expect(getGhostY(createPiece('O'), createBoard(), false)).toBeNull();
   });
 });
