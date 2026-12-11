@@ -2,8 +2,11 @@ name: Daily Copilot Issue
 
 on:
   schedule:
-    # 06:00 UTC = 07:00 Austrian time (CET, winter time)
-    - cron: "0 6 * * *"
+    # GitHub often delays or drops scheduled runs, especially at full hours.
+    # Several runs per day at an odd minute make sure the day's issue appears.
+    # Runs after the first successful one skip, because the issue already exists.
+    # 05:17, 08:17, 11:17 and 15:17 UTC = 06:17, 09:17, 12:17 and 16:17 Austrian time
+    - cron: "17 5,8,11,15 * * *"
   workflow_dispatch:
     inputs:
       day:
