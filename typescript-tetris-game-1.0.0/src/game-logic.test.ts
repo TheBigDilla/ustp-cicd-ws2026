@@ -6,6 +6,7 @@ import {
   SHAPES,
   createBoard,
   createPiece,
+  createSeededRandom,
   rotate,
   collision,
   getGhostY,
@@ -63,6 +64,27 @@ describe('createPiece', () => {
     first.matrix[0][1] = 0;
 
     expect(second.matrix).toEqual(SHAPES.T);
+  });
+});
+
+describe('createSeededRandom', () => {
+  it('returns the same sequence for the same seed', () => {
+    const first = createSeededRandom('2026-12-11');
+    const second = createSeededRandom('2026-12-11');
+
+    expect(Array.from({ length: 10 }, first)).toEqual(
+      Array.from({ length: 10 }, second),
+    );
+  });
+
+  it('returns values from zero up to but not including one', () => {
+    const random = createSeededRandom('2026-12-11');
+
+    for (let index = 0; index < 100; index++) {
+      const value = random();
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThan(1);
+    }
   });
 });
 

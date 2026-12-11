@@ -7,6 +7,7 @@ import {
   SHAPES,
   createBoard,
   createPiece,
+  createSeededRandom,
   collision,
   rotate,
   getGhostY,
@@ -69,12 +70,16 @@ const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const holdStatus = getElement<HTMLElement>('#hold-status');
 const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
+const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
 const context = getCanvasContext(gameCanvas);
 const holdContext = getCanvasContext(holdCanvas);
 const nextContext = getCanvasContext(nextCanvas);
 
+const dailySeed = new Date().toISOString().slice(0, 10);
+let random = createSeededRandom(dailySeed);
+dailySeedElement.textContent = dailySeed;
 
 let board: Board = createBoard();
 let bag: PieceType[] = [];
@@ -107,7 +112,7 @@ function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
 
   for (let i = types.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [types[i], types[j]] = [types[j], types[i]];
   }
 
@@ -321,6 +326,7 @@ function restart(): void {
   board = createBoard();
   bag = [];
   upcoming = [];
+  random = createSeededRandom(dailySeed);
   held = null;
   canHold = true;
   score = 0;
