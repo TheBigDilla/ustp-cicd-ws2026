@@ -8,13 +8,14 @@ import {
   createBoard,
   createPiece,
   createSeededRandom,
+  createLineClearParticles,
   collision,
   rotate,
   getGhostY,
 } from './game-logic';
 
 
-import type { Board, Piece, PieceType } from './game-logic';
+import type { Board, ClearParticle, ClearedLine, Piece, PieceType } from './game-logic';
 
 const CELL = 30;
 
@@ -96,6 +97,7 @@ let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
 let ghostEnabled = readGhostSetting();
+let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
 
 ghostToggle.checked = ghostEnabled;
 ghostToggle.addEventListener('change', () => {
@@ -215,16 +217,29 @@ function lockPiece(): void {
     }
   }
 
-  let cleared = 0;
+  const clearedLines: ClearedLine[] = [];
 
-  board = board.filter((row) => {
+  board = board.filter((row, y) => {
     if (row.every((cell) => cell !== null)) {
-      cleared += 1;
+      clearedLines.push({
+        y,
+        cells: row.filter((cell): cell is PieceType => cell !== null),
+      });
       return false;
     }
 
     return true;
   });
+
+  const cleared = clearedLines.length;
+
+  if (cleared > 0) {
+    lineClearEffect = {
+      rows: clearedLines.map(({ y }) => y),
+      particles: createLineClearParticles(clearedLines),
+      startedAt: performance.now(),
+    };
+  }
 
   while (board.length < ROWS) {
     board.unshift(Array<PieceType | null>(COLUMNS).fill(null));
@@ -334,6 +349,7 @@ function restart(): void {
   level = 1;
   paused = false;
   gameOver = false;
+  lineClearEffect = null;
   active = createPiece(drawFromBag());
 
   fillUpcoming();
@@ -447,6 +463,42 @@ function drawBoard(): void {
   }
 }
 
+function drawLineClearEffect(time: number): void {
+  if (!lineClearEffect) return;
+
+  const elapsed = time - lineClearEffect.startedAt;
+
+  if (elapsed >= 700) {
+    lineClearEffect = null;
+    return;
+  }
+
+  const flashOpacity = Math.max(0, 1 - elapsed / 180);
+
+  if (flashOpacity > 0) {
+    context.fillStyle = `rgba(197, 164, 255, ${flashOpacity * 0.72})`;
+    lineClearEffect.rows.forEach((y) => {
+      context.fillRect(0, y * CELL, gameCanvas.width, CELL);
+    });
+  }
+
+  const seconds = elapsed / 1000;
+  const particleOpacity = 1 - elapsed / 700;
+
+  lineClearEffect.particles.forEach((particle) => {
+    const x = (particle.x + particle.vx * seconds) * CELL;
+    const y = (particle.y + particle.vy * seconds + 4 * seconds * seconds) * CELL;
+
+    if (y < 0 || y > gameCanvas.height) return;
+
+    context.globalAlpha = particleOpacity;
+    context.fillStyle = COLORS[particle.type][0];
+    context.fillRect(x, y, 4, 4);
+  });
+
+  context.globalAlpha = 1;
+}
+
 function drawPreview(
   ctx: CanvasRenderingContext2D,
   types: (PieceType | null)[],
@@ -510,6 +562,7 @@ function render(time: number): void {
   }
 
   drawBoard();
+  drawLineClearEffect(time);
   drawPreview(holdContext, [held], 1);
   drawPreview(nextContext, upcoming.slice(0, 5), 5);
 

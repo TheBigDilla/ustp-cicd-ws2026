@@ -5,12 +5,38 @@ export const ROWS = 20;
 export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
 export type Matrix = number[][];
 export type Board = (PieceType | null)[][];
+export type ClearParticle = {
+  type: PieceType;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+};
+export type ClearedLine = {
+  y: number;
+  cells: PieceType[];
+};
 export type Piece = {
   type: PieceType;
   matrix: Matrix;
   x: number;
   y: number;
 };
+
+export function createLineClearParticles(
+  lines: ClearedLine[],
+  random: () => number = Math.random,
+): ClearParticle[] {
+  return lines.flatMap(({ y, cells }) =>
+    cells.map((type, x) => ({
+      type,
+      x: x + random(),
+      y: y + random(),
+      vx: (random() - 0.5) * 4,
+      vy: random(),
+    })),
+  );
+}
 
 export function createSeededRandom(seed: string): () => number {
   let state = 2166136261;
