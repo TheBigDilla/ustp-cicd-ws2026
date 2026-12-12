@@ -7,6 +7,7 @@ import {
   createBoard,
   createPiece,
   createSeededRandom,
+  createLineClearParticles,
   rotate,
   collision,
   getGhostY,
@@ -85,6 +86,24 @@ describe('createSeededRandom', () => {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value).toBeLessThan(1);
     }
+  });
+});
+
+describe('createLineClearParticles', () => {
+  it('creates one colored particle per cleared cell with randomized motion', () => {
+    const particles = createLineClearParticles(
+      [{ y: 8, cells: ['I', 'T'] }],
+      () => 0.5,
+    );
+
+    expect(particles).toEqual([
+      { type: 'I', x: 0.5, y: 8.5, vx: 0, vy: 0.5 },
+      { type: 'T', x: 1.5, y: 8.5, vx: 0, vy: 0.5 },
+    ]);
+  });
+
+  it('returns no particles when no lines were cleared', () => {
+    expect(createLineClearParticles([])).toEqual([]);
   });
 });
 
