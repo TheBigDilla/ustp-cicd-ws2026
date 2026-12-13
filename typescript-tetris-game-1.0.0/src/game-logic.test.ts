@@ -12,6 +12,7 @@ import {
   collision,
   getGhostY,
 } from './game-logic';
+import { getSoundProfile } from './sound-effects';
 
 describe('createBoard', () => {
   it('creates a board with 20 rows and 10 columns', () => {
@@ -205,5 +206,25 @@ describe('getGhostY', () => {
 
   it('returns null when the ghost piece is disabled', () => {
     expect(getGhostY(createPiece('O'), createBoard(), false)).toBeNull();
+  });
+});
+
+describe('getSoundProfile', () => {
+  it('provides a short tone for moves, rotations and locks', () => {
+    for (const effect of ['move', 'rotate', 'lock'] as const) {
+      const [note] = getSoundProfile(effect);
+
+      expect(note.frequency).toBeGreaterThan(0);
+      expect(note.duration).toBeGreaterThan(0);
+      expect(note.duration).toBeLessThan(0.2);
+    }
+  });
+
+  it('plays a rising two-tone cue for a line clear', () => {
+    const profile = getSoundProfile('clear');
+
+    expect(profile).toHaveLength(2);
+    expect(profile[1].frequency).toBeGreaterThan(profile[0].frequency);
+    expect(profile[1].delay).toBeGreaterThan(profile[0].delay);
   });
 });

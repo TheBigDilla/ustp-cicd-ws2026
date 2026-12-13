@@ -13,9 +13,11 @@ import {
   rotate,
   getGhostY,
 } from './game-logic';
+import { getSoundProfile } from './sound-effects';
 
 
 import type { Board, ClearParticle, ClearedLine, Piece, PieceType } from './game-logic';
+import type { SoundEffect } from './sound-effects';
 
 const CELL = 30;
 
@@ -71,6 +73,7 @@ const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const holdStatus = getElement<HTMLElement>('#hold-status');
 const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
+const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -97,6 +100,8 @@ let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
 let ghostEnabled = readGhostSetting();
+let soundEnabled = readSoundSetting();
+let audioContext: AudioContext | null = null;
 let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
 
 ghostToggle.checked = ghostEnabled;
@@ -109,6 +114,56 @@ ghostToggle.addEventListener('change', () => {
     // Storage can be unavailable in private browsing.
   }
 });
+
+soundToggle.checked = soundEnabled;
+soundToggle.addEventListener('change', () => {
+  soundEnabled = soundToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-sound', String(soundEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+function playSound(effect: SoundEffect): void {
+  if (!soundEnabled || !window.AudioContext) return;
+
+  try {
+    audioContext ??= new window.AudioContext();
+  } catch {
+    return;
+  }
+
+  const context = audioContext;
+  const play = () => {
+    if (!soundEnabled) return;
+
+    const startAt = context.currentTime + 0.01;
+
+    getSoundProfile(effect).forEach((note) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const noteStart = startAt + note.delay;
+
+      oscillator.type = note.waveform;
+      oscillator.frequency.setValueAtTime(note.frequency, noteStart);
+      gain.gain.setValueAtTime(0.001, noteStart);
+      gain.gain.setValueAtTime(0.06, noteStart + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteStart + note.duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(noteStart);
+      oscillator.stop(noteStart + note.duration);
+    });
+  };
+
+  if (context.state === 'suspended') {
+    void context.resume().then(play).catch(() => undefined);
+  } else {
+    play();
+  }
+}
 
 function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
@@ -152,6 +207,7 @@ function rotateActive(): void {
     if (!collision(active, board, offset, 0, rotated)) {
       active.matrix = rotated;
       active.x += offset;
+      playSound('rotate');
       return;
     }
   }
@@ -165,6 +221,7 @@ function move(dx: number, dy: number): boolean {
   active.x += dx;
   active.y += dy;
 
+  if (dy === 0) playSound('move');
   if (dy > 0) score += 1;
 
   return true;
@@ -204,6 +261,8 @@ function hardDrop(): void {
 }
 
 function lockPiece(): void {
+  playSound('lock');
+
   for (let y = 0; y < active.matrix.length; y++) {
     for (let x = 0; x < active.matrix[y].length; x++) {
       if (!active.matrix[y][x]) continue;
@@ -234,6 +293,7 @@ function lockPiece(): void {
   const cleared = clearedLines.length;
 
   if (cleared > 0) {
+    playSound('clear');
     lineClearEffect = {
       rows: clearedLines.map(({ y }) => y),
       particles: createLineClearParticles(clearedLines),
@@ -290,6 +350,14 @@ function readBest(): number {
 function readGhostSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-ghost') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readSoundSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-sound') !== 'false';
   } catch {
     return true;
   }
