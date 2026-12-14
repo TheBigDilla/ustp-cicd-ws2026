@@ -9,6 +9,8 @@ import {
   createPiece,
   createSeededRandom,
   createLineClearParticles,
+  getComboBonus,
+  getNextCombo,
   collision,
   rotate,
   getGhostY,
@@ -71,9 +73,11 @@ const scoreElement = getElement<HTMLElement>('#score');
 const bestElement = getElement<HTMLElement>('#best');
 const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
+const comboElement = getElement<HTMLElement>('#combo');
 const holdStatus = getElement<HTMLElement>('#hold-status');
 const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
 const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
+const comboToggle = getElement<HTMLInputElement>('#combo-toggle');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -93,6 +97,7 @@ let held: PieceType | null = null;
 let canHold = true;
 let score = 0;
 let lines = 0;
+let combo = 0;
 let level = 1;
 let best = readBest();
 let paused = false;
@@ -101,6 +106,7 @@ let lastDrop = 0;
 let animationFrame = 0;
 let ghostEnabled = readGhostSetting();
 let soundEnabled = readSoundSetting();
+let comboEnabled = readComboSetting();
 let audioContext: AudioContext | null = null;
 let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
 
@@ -121,6 +127,19 @@ soundToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-sound', String(soundEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+comboToggle.checked = comboEnabled;
+comboToggle.addEventListener('change', () => {
+  comboEnabled = comboToggle.checked;
+  combo = 0;
+  updateStats();
+
+  try {
+    localStorage.setItem('vector-blocks-combo', String(comboEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -308,9 +327,13 @@ function lockPiece(): void {
   const rewards = [0, 100, 300, 500, 800];
 
   if (cleared > 0) {
-    score += (rewards[cleared] ?? 800) * level;
+    combo = comboEnabled ? getNextCombo(combo, cleared) : 0;
+    score += (rewards[cleared] ?? 800) * level
+      + (comboEnabled ? getComboBonus(combo, level) : 0);
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
+  } else {
+    combo = getNextCombo(combo, cleared);
   }
 
   updateStats();
@@ -363,11 +386,20 @@ function readSoundSetting(): boolean {
   }
 }
 
+function readComboSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-combo') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
   levelElement.textContent = String(level).padStart(2, '0');
   linesElement.textContent = String(lines).padStart(2, '0');
+  comboElement.textContent = String(combo).padStart(2, '0');
 }
 
 function showOverlay(
@@ -414,6 +446,7 @@ function restart(): void {
   canHold = true;
   score = 0;
   lines = 0;
+  combo = 0;
   level = 1;
   paused = false;
   gameOver = false;
