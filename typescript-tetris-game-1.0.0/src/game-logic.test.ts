@@ -10,6 +10,7 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  updateLockDelay,
   rotate,
   collision,
   getGhostY,
@@ -130,6 +131,27 @@ describe('getNextCombo', () => {
     expect(getNextCombo(0, 1)).toBe(1);
     expect(getNextCombo(1, 2)).toBe(2);
     expect(getNextCombo(2, 0)).toBe(0);
+  });
+});
+
+describe('updateLockDelay', () => {
+  it('starts the delay when a piece first becomes grounded', () => {
+    expect(updateLockDelay(true, null, 1000)).toEqual({
+      startedAt: 1000,
+      shouldLock: false,
+    });
+  });
+
+  it('locks after the delay expires', () => {
+    expect(updateLockDelay(true, 1000, 1499).shouldLock).toBe(false);
+    expect(updateLockDelay(true, 1000, 1500).shouldLock).toBe(true);
+  });
+
+  it('resets the delay when the piece is no longer grounded', () => {
+    expect(updateLockDelay(false, 1000, 1200)).toEqual({
+      startedAt: null,
+      shouldLock: false,
+    });
   });
 });
 

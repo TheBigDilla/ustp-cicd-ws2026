@@ -23,6 +23,24 @@ export type Piece = {
   y: number;
 };
 
+export const LOCK_DELAY_MS = 500;
+
+export function updateLockDelay(
+  grounded: boolean,
+  startedAt: number | null,
+  now: number,
+  delayMs = LOCK_DELAY_MS,
+): { startedAt: number | null; shouldLock: boolean } {
+  if (!grounded) return { startedAt: null, shouldLock: false };
+
+  const groundedAt = startedAt ?? now;
+
+  return {
+    startedAt: groundedAt,
+    shouldLock: now - groundedAt >= delayMs,
+  };
+}
+
 export function getComboBonus(combo: number, level: number): number {
   return Math.max(0, combo - 1) * 50 * level;
 }
