@@ -4,13 +4,13 @@ on:
   schedule:
     # GitHub often delays or drops scheduled runs, especially at full hours.
     # Several runs per day at an odd minute make sure the day's issue appears.
-    # Runs after the first successful one skip, because the issue already exists.
+    # Only the first run of a day creates an issue, the others skip.
     # 05:17, 08:17, 11:17 and 15:17 UTC = 06:17, 09:17, 12:17 and 16:17 Austrian time
     - cron: "17 5,8,11,15 * * *"
   workflow_dispatch:
     inputs:
       day:
-        description: "Day number (1-30). Leave empty to calculate it from the start date."
+        description: "Day number (1-30). Leave empty to create the next missing day."
         required: false
         default: ""
 
@@ -18,6 +18,8 @@ permissions:
   contents: read
   issues: write
 
+# Only one run at a time. A second run waits until the first one is done,
+# so it always sees the issue the first run created.
 concurrency:
   group: daily-copilot
   cancel-in-progress: false
@@ -32,31 +34,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Determine day number
-        id: day
-        env:
-          INPUT_DAY: ${{ github.event.inputs.day }}
-        run: |
-          if [ -n "$INPUT_DAY" ]; then
-            DAY="$INPUT_DAY"
-          else
-            TODAY=$(TZ=Europe/Vienna date +%Y-%m-%d)
-            DIFF=$(( ( $(date -ud "$TODAY" +%s) - $(date -ud "$START_DATE" +%s) ) / 86400 ))
-            DAY=$(( DIFF + 1 ))
-          fi
-
-          if ! [[ "$DAY" =~ ^[0-9]+$ ]] || [ "$DAY" -lt 1 ] || [ "$DAY" -gt "$TOTAL_DAYS" ]; then
-            echo "Day $DAY is outside 1-$TOTAL_DAYS. Nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "Day: $DAY"
-          echo "day=$DAY" >> "$GITHUB_OUTPUT"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-
       - name: Check COPILOT_PAT secret
-        if: steps.day.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
         run: |
@@ -65,29 +43,95 @@ jobs:
             exit 1
           fi
 
-      - name: Create issue and assign Copilot
-        if: steps.day.outputs.skip == 'false'
+      - name: Create next issue and assign Copilot
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           REPO: ${{ github.repository }}
-          DAY: ${{ steps.day.outputs.day }}
+          INPUT_DAY: ${{ github.event.inputs.day }}
         run: |
           set -euo pipefail
-          TITLE="Tag ${DAY}/${TOTAL_DAYS}: kleine Verbesserung"
-          BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute (Tag ${DAY} von ${TOTAL_DAYS}) genau EINE kleine Verbesserung um, die zum Twist passt. Befolge die Regeln aus .github/copilot-instructions.md. Ergänze Tests und einen Eintrag in DEVLOG.md."
+          TODAY=$(TZ=Europe/Vienna date +%Y-%m-%d)
+          echo "Today (Vienna): ${TODAY}"
 
-          # Reuse an existing issue for this day (e.g. after a manual test or a failed run)
-          EXISTING=$(gh api "repos/${REPO}/issues?state=all&per_page=100" \
-            --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"Tag ${DAY}/${TOTAL_DAYS}:\"))] | .[0] // empty")
+          if [ -z "$INPUT_DAY" ] && [[ "$TODAY" < "$START_DATE" ]]; then
+            echo "The challenge starts on ${START_DATE}. Nothing to do."
+            exit 0
+          fi
 
+          # Load all issues (open and closed) and keep the "Tag N/30:" issues
+          ALL='[]'
+          for PAGE in $(seq 1 20); do
+            CHUNK=$(gh api "repos/${REPO}/issues?state=all&per_page=100&page=${PAGE}")
+            [ "$(echo "$CHUNK" | jq 'length')" -eq 0 ] && break
+            ALL=$(jq -s 'add' <(echo "$ALL") <(echo "$CHUNK"))
+          done
+
+          DAYS=$(echo "$ALL" | jq --arg total "$TOTAL_DAYS" '
+            [ .[]
+              | select(.pull_request == null)
+              | select(.title | test("^Tag [0-9]+/" + $total + ":"))
+              | { number,
+                  day: (.title | capture("^Tag (?<d>[0-9]+)/").d | tonumber),
+                  created_at,
+                  copilot: ([.assignees[].login] | any(test("copilot"; "i"))) } ]
+            | sort_by(.day, .number)')
+
+          echo "Existing day issues:"
+          echo "$DAYS" | jq -r '.[] | "  Tag \(.day): #\(.number), created \(.created_at), Copilot: \(.copilot)"'
+
+          # Warn about day numbers that exist more than once
+          DUPLICATES=$(echo "$DAYS" | jq -r 'group_by(.day) | map(select(length > 1)) | .[] | "Tag \(.[0].day): " + (map("#\(.number)") | join(", "))')
+          if [ -n "$DUPLICATES" ]; then
+            echo "::warning::Duplicate day numbers found: ${DUPLICATES}"
+          fi
+
+          if [ -n "$INPUT_DAY" ]; then
+            if ! [[ "$INPUT_DAY" =~ ^[0-9]+$ ]]; then
+              echo "::error::Day must be a number, got '${INPUT_DAY}'."
+              exit 1
+            fi
+            DAY="$INPUT_DAY"
+            echo "Day ${DAY} was given by hand."
+          else
+            LAST=$(echo "$DAYS" | jq 'max_by(.day) // empty')
+            if [ -z "$LAST" ]; then
+              DAY=1
+            else
+              LAST_DAY=$(echo "$LAST" | jq -r '.day')
+              LAST_NUMBER=$(echo "$LAST" | jq -r '.number')
+              LAST_DATE=$(TZ=Europe/Vienna date -d "$(echo "$LAST" | jq -r '.created_at')" +%Y-%m-%d)
+
+              if [ "$(echo "$LAST" | jq -r '.copilot')" != "true" ]; then
+                # The last run created the issue but could not assign Copilot
+                DAY="$LAST_DAY"
+                echo "Issue #${LAST_NUMBER} for day ${DAY} has no Copilot yet. Trying again."
+              elif [ "$LAST_DATE" = "$TODAY" ]; then
+                echo "Issue #${LAST_NUMBER} for day ${LAST_DAY} was already created today. Nothing to do."
+                exit 0
+              else
+                DAY=$(( LAST_DAY + 1 ))
+              fi
+            fi
+          fi
+
+          if [ "$DAY" -lt 1 ] || [ "$DAY" -gt "$TOTAL_DAYS" ]; then
+            echo "Day ${DAY} is outside 1-${TOTAL_DAYS}. Nothing to do."
+            exit 0
+          fi
+          echo "Day: ${DAY}"
+
+          # Never create a second issue with the same day number
+          EXISTING=$(echo "$DAYS" | jq --argjson day "$DAY" '[.[] | select(.day == $day)] | .[0] // empty')
           if [ -n "$EXISTING" ]; then
             NUMBER=$(echo "$EXISTING" | jq -r '.number')
-            if echo "$EXISTING" | jq -e '[.assignees[].login] | any(test("copilot"; "i"))' > /dev/null; then
+            if [ "$(echo "$EXISTING" | jq -r '.copilot')" = "true" ]; then
               echo "Issue #${NUMBER} for day ${DAY} already exists and is assigned to Copilot. Skipping."
               exit 0
             fi
             echo "Issue #${NUMBER} for day ${DAY} exists but is not assigned to Copilot. Assigning now."
           else
+            TITLE="Tag ${DAY}/${TOTAL_DAYS}: kleine Verbesserung"
+            BODY="Lies ROADMAP.md und DEVLOG.md. Setze heute (Tag ${DAY} von ${TOTAL_DAYS}) genau EINE kleine Verbesserung um, die zum Twist passt. Befolge die Regeln aus .github/copilot-instructions.md. Ergänze Tests und einen Eintrag in DEVLOG.md."
             NUMBER=$(gh api "repos/${REPO}/issues" \
               -f title="$TITLE" \
               -f body="$BODY" \
