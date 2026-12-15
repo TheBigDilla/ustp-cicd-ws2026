@@ -23,6 +23,14 @@ export type Piece = {
   y: number;
 };
 
+export function getComboBonus(combo: number, level: number): number {
+  return Math.max(0, combo - 1) * 50 * level;
+}
+
+export function getNextCombo(combo: number, clearedLines: number): number {
+  return clearedLines > 0 ? combo + 1 : 0;
+}
+
 export function createLineClearParticles(
   lines: ClearedLine[],
   random: () => number = Math.random,

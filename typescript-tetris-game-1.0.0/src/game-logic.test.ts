@@ -8,6 +8,8 @@ import {
   createPiece,
   createSeededRandom,
   createLineClearParticles,
+  getComboBonus,
+  getNextCombo,
   rotate,
   collision,
   getGhostY,
@@ -105,6 +107,29 @@ describe('createLineClearParticles', () => {
 
   it('returns no particles when no lines were cleared', () => {
     expect(createLineClearParticles([])).toEqual([]);
+  });
+});
+
+describe('getComboBonus', () => {
+  it('does not award a bonus for the first clear in a combo', () => {
+    expect(getComboBonus(1, 1)).toBe(0);
+  });
+
+  it('increases the bonus with each consecutive clear and level', () => {
+    expect(getComboBonus(2, 1)).toBe(50);
+    expect(getComboBonus(3, 2)).toBe(200);
+  });
+
+  it('does not award a bonus without an active combo', () => {
+    expect(getComboBonus(0, 3)).toBe(0);
+  });
+});
+
+describe('getNextCombo', () => {
+  it('increments after a line clear and resets when a piece clears no lines', () => {
+    expect(getNextCombo(0, 1)).toBe(1);
+    expect(getNextCombo(1, 2)).toBe(2);
+    expect(getNextCombo(2, 0)).toBe(0);
   });
 });
 
