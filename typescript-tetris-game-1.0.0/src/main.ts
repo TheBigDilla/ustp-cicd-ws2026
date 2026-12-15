@@ -11,6 +11,7 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  updateLockDelay,
   collision,
   rotate,
   getGhostY,
@@ -78,6 +79,7 @@ const holdStatus = getElement<HTMLElement>('#hold-status');
 const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
 const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
 const comboToggle = getElement<HTMLInputElement>('#combo-toggle');
+const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -103,10 +105,12 @@ let best = readBest();
 let paused = false;
 let gameOver = false;
 let lastDrop = 0;
+let lockStartedAt: number | null = null;
 let animationFrame = 0;
 let ghostEnabled = readGhostSetting();
 let soundEnabled = readSoundSetting();
 let comboEnabled = readComboSetting();
+let lockDelayEnabled = readLockDelaySetting();
 let audioContext: AudioContext | null = null;
 let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
 
@@ -140,6 +144,18 @@ comboToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-combo', String(comboEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+lockDelayToggle.checked = lockDelayEnabled;
+lockDelayToggle.addEventListener('change', () => {
+  lockDelayEnabled = lockDelayToggle.checked;
+  lockStartedAt = null;
+
+  try {
+    localStorage.setItem('vector-blocks-lock-delay', String(lockDelayEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -209,6 +225,7 @@ function fillUpcoming(): void {
 function spawnNext(): void {
   fillUpcoming();
   active = createPiece(upcoming.shift()!);
+  lockStartedAt = null;
   fillUpcoming();
 
   canHold = true;
@@ -254,6 +271,7 @@ function holdPiece(): void {
   if (held) {
     active = createPiece(held);
     held = currentType;
+    lockStartedAt = null;
 
     if (collision(active, board)) finishGame();
   } else {
@@ -394,6 +412,14 @@ function readComboSetting(): boolean {
   }
 }
 
+function readLockDelaySetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-lock-delay') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
@@ -434,6 +460,7 @@ function togglePause(): void {
     overlay.hidden = true;
   }
 
+  lockStartedAt = null;
   lastDrop = performance.now();
 }
 
@@ -450,6 +477,7 @@ function restart(): void {
   level = 1;
   paused = false;
   gameOver = false;
+  lockStartedAt = null;
   lineClearEffect = null;
   active = createPiece(drawFromBag());
 
@@ -657,8 +685,18 @@ function render(time: number): void {
     const interval = Math.max(90, 800 - (level - 1) * 65);
 
     if (time - lastDrop >= interval) {
-      if (!move(0, 1)) lockPiece();
+      if (!move(0, 1) && !lockDelayEnabled) lockPiece();
       lastDrop = time;
+    }
+
+    if (!gameOver && lockDelayEnabled) {
+      const delay = updateLockDelay(
+        collision(active, board, 0, 1),
+        lockStartedAt,
+        time,
+      );
+      lockStartedAt = delay.startedAt;
+      if (delay.shouldLock) lockPiece();
     }
   }
 

@@ -27,7 +27,7 @@ Status values: planned, done, changed, skipped.
 | 3 | Line clear animation with a short flash and falling particles | done |
 | 4 | Sound effects for move, rotate, lock and clear, with a mute switch | done |
 | 5 | Combo counter and a score bonus for clearing lines in a row | done |
-| 6 | Lock delay, so pieces can slide briefly before they lock | planned |
+| 6 | Lock delay, so pieces can slide briefly before they lock | done |
 | 7 | Statistics panel with pieces placed, time played and lines per minute | planned |
 
 ### Week 2: The first twists
