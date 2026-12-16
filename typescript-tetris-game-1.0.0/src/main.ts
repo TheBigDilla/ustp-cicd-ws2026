@@ -11,6 +11,8 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  formatPlayTime,
+  getLinesPerMinute,
   updateLockDelay,
   collision,
   rotate,
@@ -75,6 +77,9 @@ const bestElement = getElement<HTMLElement>('#best');
 const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const comboElement = getElement<HTMLElement>('#combo');
+const piecesPlacedElement = getElement<HTMLElement>('#pieces-placed');
+const playTimeElement = getElement<HTMLElement>('#play-time');
+const linesPerMinuteElement = getElement<HTMLElement>('#lines-per-minute');
 const holdStatus = getElement<HTMLElement>('#hold-status');
 const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
 const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
@@ -100,6 +105,10 @@ let canHold = true;
 let score = 0;
 let lines = 0;
 let combo = 0;
+let piecesPlaced = 0;
+let playedTimeMs = 0;
+let playSegmentStartedAt = performance.now();
+let lastStatsUpdate = 0;
 let level = 1;
 let best = readBest();
 let paused = false;
@@ -299,6 +308,7 @@ function hardDrop(): void {
 
 function lockPiece(): void {
   playSound('lock');
+  piecesPlaced += 1;
 
   for (let y = 0; y < active.matrix.length; y++) {
     for (let x = 0; x < active.matrix[y].length; x++) {
@@ -359,6 +369,7 @@ function lockPiece(): void {
 }
 
 function finishGame(): void {
+  playedTimeMs += Math.max(0, performance.now() - playSegmentStartedAt);
   gameOver = true;
   best = Math.max(best, score);
 
@@ -426,6 +437,14 @@ function updateStats(): void {
   levelElement.textContent = String(level).padStart(2, '0');
   linesElement.textContent = String(lines).padStart(2, '0');
   comboElement.textContent = String(combo).padStart(2, '0');
+  const elapsedMs = playedTimeMs + (
+    !paused && !gameOver
+      ? Math.max(0, performance.now() - playSegmentStartedAt)
+      : 0
+  );
+  piecesPlacedElement.textContent = String(piecesPlaced).padStart(2, '0');
+  playTimeElement.textContent = formatPlayTime(elapsedMs);
+  linesPerMinuteElement.textContent = getLinesPerMinute(lines, elapsedMs).toFixed(1);
 }
 
 function showOverlay(
@@ -446,6 +465,14 @@ function showOverlay(
 function togglePause(): void {
   if (gameOver) return;
 
+  const now = performance.now();
+
+  if (paused) {
+    playSegmentStartedAt = now;
+  } else {
+    playedTimeMs += Math.max(0, now - playSegmentStartedAt);
+  }
+
   paused = !paused;
 
   if (paused) {
@@ -461,7 +488,8 @@ function togglePause(): void {
   }
 
   lockStartedAt = null;
-  lastDrop = performance.now();
+  lastDrop = now;
+  updateStats();
 }
 
 function restart(): void {
@@ -474,6 +502,10 @@ function restart(): void {
   score = 0;
   lines = 0;
   combo = 0;
+  piecesPlaced = 0;
+  playedTimeMs = 0;
+  playSegmentStartedAt = performance.now();
+  lastStatsUpdate = playSegmentStartedAt;
   level = 1;
   paused = false;
   gameOver = false;
@@ -682,6 +714,11 @@ function drawPreview(
 
 function render(time: number): void {
   if (!paused && !gameOver) {
+    if (time - lastStatsUpdate >= 1000) {
+      updateStats();
+      lastStatsUpdate = time;
+    }
+
     const interval = Math.max(90, 800 - (level - 1) * 65);
 
     if (time - lastDrop >= interval) {

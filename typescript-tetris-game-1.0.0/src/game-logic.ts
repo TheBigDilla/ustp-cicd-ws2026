@@ -25,6 +25,19 @@ export type Piece = {
 
 export const LOCK_DELAY_MS = 500;
 
+export function formatPlayTime(elapsedMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, elapsedMs) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+export function getLinesPerMinute(lines: number, elapsedMs: number): number {
+  if (elapsedMs <= 0) return 0;
+  return Math.max(0, lines) * 60_000 / elapsedMs;
+}
+
 export function updateLockDelay(
   grounded: boolean,
   startedAt: number | null,

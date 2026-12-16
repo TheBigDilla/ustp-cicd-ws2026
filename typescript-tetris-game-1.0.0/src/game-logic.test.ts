@@ -10,6 +10,8 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  formatPlayTime,
+  getLinesPerMinute,
   updateLockDelay,
   rotate,
   collision,
@@ -131,6 +133,30 @@ describe('getNextCombo', () => {
     expect(getNextCombo(0, 1)).toBe(1);
     expect(getNextCombo(1, 2)).toBe(2);
     expect(getNextCombo(2, 0)).toBe(0);
+  });
+});
+
+describe('formatPlayTime', () => {
+  it('formats elapsed time as minutes and seconds', () => {
+    expect(formatPlayTime(0)).toBe('00:00');
+    expect(formatPlayTime(65_000)).toBe('01:05');
+    expect(formatPlayTime(3_600_000)).toBe('60:00');
+  });
+
+  it('clamps negative elapsed time to zero', () => {
+    expect(formatPlayTime(-1)).toBe('00:00');
+  });
+});
+
+describe('getLinesPerMinute', () => {
+  it('calculates the line-clearing pace from elapsed play time', () => {
+    expect(getLinesPerMinute(3, 60_000)).toBe(3);
+    expect(getLinesPerMinute(3, 120_000)).toBe(1.5);
+  });
+
+  it('returns zero when no time has elapsed or lines are negative', () => {
+    expect(getLinesPerMinute(3, 0)).toBe(0);
+    expect(getLinesPerMinute(-1, 60_000)).toBe(0);
   });
 });
 
