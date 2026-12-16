@@ -46,6 +46,10 @@ h1 span { color: #b48aff; }
 .score-spark { position: absolute; right: 12px; top: 12px; color: #b48aff; font-size: 17px; }
 .compact-stat { min-height: 66px; padding: 12px 14px; margin-top: 9px; }
 .compact-stat strong { margin-top: 4px; font-size: 17px; }
+.run-stats { margin-top: 9px; padding: 7px 12px; }
+.run-stat { min-height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.run-stat + .run-stat { border-top: 1px solid var(--line); }
+.run-stat strong { margin: 0; font-size: 12px; }
 .stat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stat-pair .compact-stat { padding-left: 11px; }
 .mini-panel { background: #111622; border: 1px solid rgba(157,171,199,.12); border-radius: 5px; }
@@ -111,6 +115,10 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   .stat-card strong { font-size: 15px; }
   .compact-stat { min-height: 55px; padding: 9px 8px; }
   .compact-stat strong { font-size: 13px; }
+  .run-stats { padding: 5px 6px; }
+  .run-stat { min-height: 22px; }
+  .run-stat .stat-label { font-size: 6px; }
+  .run-stat strong { font-size: 9px; }
   .stat-pair { grid-template-columns: 1fr; gap: 0; }
   .stat-pair .compact-stat { margin-top: 6px; }
   .hold-panel { margin-top: 12px; padding: 8px 5px; }
@@ -150,6 +158,9 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   .board-column,.board-frame,#game-canvas { width: min(60vw, 220px); }
   .score-card strong { font-size: 12px; }
   .stat-label { font-size: 7px; }
+  .run-stat { gap: 1px; }
+  .run-stat .stat-label { font-size: 5px; }
+  .run-stat strong { font-size: 8px; }
   .control-row { font-size: 5px; }
   .page-footer { font-size: 6px; }
 }
