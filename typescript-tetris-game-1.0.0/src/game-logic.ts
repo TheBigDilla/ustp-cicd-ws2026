@@ -24,6 +24,28 @@ export type Piece = {
 };
 
 export const LOCK_DELAY_MS = 500;
+export const GRAVITY_FLIP_LINE_INTERVAL = 10;
+
+export type GravityDirection = 1 | -1;
+
+export function getGravityDirection(reversed: boolean): GravityDirection {
+  return reversed ? -1 : 1;
+}
+
+export function getGravitySpawnY(
+  pieceHeight: number,
+  reversed: boolean,
+): number {
+  return reversed ? ROWS - pieceHeight : 0;
+}
+
+export function crossesGravityFlipMilestone(
+  previousLines: number,
+  currentLines: number,
+): boolean {
+  return Math.floor(currentLines / GRAVITY_FLIP_LINE_INTERVAL)
+    > Math.floor(previousLines / GRAVITY_FLIP_LINE_INTERVAL);
+}
 
 export function formatPlayTime(elapsedMs: number): string {
   const totalSeconds = Math.floor(Math.max(0, elapsedMs) / 1000);
@@ -133,6 +155,7 @@ export function collision(
   dx = 0,
   dy = 0,
   matrix = piece.matrix,
+  gravityDirection: GravityDirection = 1,
 ): boolean {
   return matrix.some((row, rowIndex) =>
     row.some((value, columnIndex) => {
@@ -145,6 +168,7 @@ export function collision(
         x < 0 ||
         x >= COLUMNS ||
         y >= ROWS ||
+        (gravityDirection === -1 && y < 0) ||
         (y >= 0 && board[y][x] !== null)
       );
     }),
@@ -155,13 +179,21 @@ export function getGhostY(
   piece: Piece,
   board: Board,
   enabled = true,
+  gravityDirection: GravityDirection = 1,
 ): number | null {
   if (!enabled) return null;
 
   let ghostY = piece.y;
 
-  while (!collision(piece, board, 0, ghostY - piece.y + 1)) {
-    ghostY++;
+  while (!collision(
+    piece,
+    board,
+    0,
+    ghostY - piece.y + gravityDirection,
+    piece.matrix,
+    gravityDirection,
+  )) {
+    ghostY += gravityDirection;
   }
 
   return ghostY;
