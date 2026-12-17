@@ -34,7 +34,7 @@ Status values: planned, done, changed, skipped.
 
 | Day | Idea | Status |
 | --- | --- | --- |
-| 8 | Gravity flip: after every ten lines gravity reverses for one piece | planned |
+| 8 | Gravity flip: after every ten lines gravity reverses for one piece | done |
 | 9 | Bomb piece: a rare piece that clears a three by three area when it locks | planned |
 | 10 | Shapeshifter piece: changes its shape every second while falling | planned |
 | 11 | Rising rows: a row with one gap appears at the bottom every 30 seconds | planned |

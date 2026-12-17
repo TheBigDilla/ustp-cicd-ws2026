@@ -28,4 +28,4 @@ npm run preview
 | Pause / resume | P (or Escape) |
 | Restart after game over | Enter |
 
-On small screens, use the touch controls below the board. The settings panel can disable the ghost piece, sound effects, combo bonus, and lock delay. With lock delay enabled, a grounded piece stays adjustable for half a second before it locks. The game also includes a seven-piece randomizer, a hold slot, a five-piece preview, level progression, and a locally saved high score.
+On small screens, use the touch controls below the board. The settings panel can disable the ghost piece, sound effects, combo bonus, lock delay, and gravity flip. With lock delay enabled, a grounded piece stays adjustable for half a second before it locks. Every ten cleared lines, gravity reverses for one piece; the down key or touch control follows the active gravity direction. The game also includes a seven-piece randomizer, a hold slot, a five-piece preview, level progression, and a locally saved high score.

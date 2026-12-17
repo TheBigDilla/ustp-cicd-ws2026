@@ -4,6 +4,7 @@ import {
   COLUMNS,
   ROWS,
   SHAPES,
+  crossesGravityFlipMilestone,
   createBoard,
   createPiece,
   createSeededRandom,
@@ -12,6 +13,8 @@ import {
   getNextCombo,
   formatPlayTime,
   getLinesPerMinute,
+  getGravityDirection,
+  getGravitySpawnY,
   updateLockDelay,
   rotate,
   collision,
@@ -181,6 +184,22 @@ describe('updateLockDelay', () => {
   });
 });
 
+describe('gravity flip', () => {
+  it('detects when a line clear crosses a ten-line milestone', () => {
+    expect(crossesGravityFlipMilestone(9, 10)).toBe(true);
+    expect(crossesGravityFlipMilestone(8, 12)).toBe(true);
+    expect(crossesGravityFlipMilestone(10, 10)).toBe(false);
+    expect(crossesGravityFlipMilestone(10, 19)).toBe(false);
+  });
+
+  it('reverses the fall direction and spawns pieces at the opposite edge', () => {
+    expect(getGravityDirection(false)).toBe(1);
+    expect(getGravityDirection(true)).toBe(-1);
+    expect(getGravitySpawnY(2, false)).toBe(0);
+    expect(getGravitySpawnY(2, true)).toBe(ROWS - 2);
+  });
+});
+
 describe('rotate', () => {
   it('rotates a matrix clockwise', () => {
     const matrix = [
@@ -260,6 +279,14 @@ describe('collision', () => {
 
     expect(collision(piece, board)).toBe(false);
   });
+
+  it('treats the top edge as a boundary when gravity is reversed', () => {
+    const board = createBoard();
+    const piece = createPiece('O');
+    piece.y = 0;
+
+    expect(collision(piece, board, 0, -1, piece.matrix, -1)).toBe(true);
+  });
 });
 
 describe('getGhostY', () => {
@@ -279,6 +306,13 @@ describe('getGhostY', () => {
 
   it('returns null when the ghost piece is disabled', () => {
     expect(getGhostY(createPiece('O'), createBoard(), false)).toBeNull();
+  });
+
+  it('finds the landing row at the top when gravity is reversed', () => {
+    const piece = createPiece('O');
+    piece.y = ROWS - piece.matrix.length;
+
+    expect(getGhostY(piece, createBoard(), true, -1)).toBe(0);
   });
 });
 

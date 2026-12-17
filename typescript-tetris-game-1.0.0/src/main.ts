@@ -11,7 +11,10 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  crossesGravityFlipMilestone,
   formatPlayTime,
+  getGravityDirection,
+  getGravitySpawnY,
   getLinesPerMinute,
   updateLockDelay,
   collision,
@@ -85,6 +88,8 @@ const ghostToggle = getElement<HTMLInputElement>('#ghost-toggle');
 const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
 const comboToggle = getElement<HTMLInputElement>('#combo-toggle');
 const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
+const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
+const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -120,6 +125,9 @@ let ghostEnabled = readGhostSetting();
 let soundEnabled = readSoundSetting();
 let comboEnabled = readComboSetting();
 let lockDelayEnabled = readLockDelaySetting();
+let gravityFlipEnabled = readGravityFlipSetting();
+let gravityFlipped = false;
+let gravityFlipPending = false;
 let audioContext: AudioContext | null = null;
 let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
 
@@ -165,6 +173,17 @@ lockDelayToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-lock-delay', String(lockDelayEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+gravityFlipToggle.checked = gravityFlipEnabled;
+gravityFlipToggle.addEventListener('change', () => {
+  gravityFlipEnabled = gravityFlipToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-gravity-flip', String(gravityFlipEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -231,16 +250,35 @@ function fillUpcoming(): void {
   }
 }
 
-function spawnNext(): void {
+function createFallingPiece(type: PieceType): Piece {
+  const piece = createPiece(type);
+  piece.y = getGravitySpawnY(piece.matrix.length, gravityFlipped);
+  return piece;
+}
+
+function updateGravityStatus(): void {
+  gravityStatus.hidden = !gravityFlipped;
+}
+
+function spawnNext(activatePendingGravity = true): void {
   fillUpcoming();
-  active = createPiece(upcoming.shift()!);
+
+  if (activatePendingGravity) {
+    gravityFlipped = gravityFlipPending && gravityFlipEnabled;
+    gravityFlipPending = false;
+  }
+
+  active = createFallingPiece(upcoming.shift()!);
   lockStartedAt = null;
   fillUpcoming();
+  updateGravityStatus();
 
   canHold = true;
   holdStatus.textContent = 'SAVE FOR LATER';
 
-  if (collision(active, board)) finishGame();
+  if (collision(active, board, 0, 0, active.matrix, getGravityDirection(gravityFlipped))) {
+    finishGame();
+  }
 }
 
 function rotateActive(): void {
@@ -249,7 +287,7 @@ function rotateActive(): void {
   const rotated = rotate(active.matrix);
 
   for (const offset of [0, -1, 1, -2, 2]) {
-    if (!collision(active, board, offset, 0, rotated)) {
+    if (!collision(active, board, offset, 0, rotated, getGravityDirection(gravityFlipped))) {
       active.matrix = rotated;
       active.x += offset;
       playSound('rotate');
@@ -259,7 +297,9 @@ function rotateActive(): void {
 }
 
 function move(dx: number, dy: number): boolean {
-  if (paused || gameOver || collision(active, board, dx, dy)) {
+  const gravityDirection = getGravityDirection(gravityFlipped);
+
+  if (paused || gameOver || collision(active, board, dx, dy, active.matrix, gravityDirection)) {
     return false;
   }
 
@@ -267,9 +307,13 @@ function move(dx: number, dy: number): boolean {
   active.y += dy;
 
   if (dy === 0) playSound('move');
-  if (dy > 0) score += 1;
+  if (dy === gravityDirection) score += 1;
 
   return true;
+}
+
+function softDrop(): void {
+  move(0, getGravityDirection(gravityFlipped));
 }
 
 function holdPiece(): void {
@@ -278,14 +322,16 @@ function holdPiece(): void {
   const currentType = active.type;
 
   if (held) {
-    active = createPiece(held);
+    active = createFallingPiece(held);
     held = currentType;
     lockStartedAt = null;
 
-    if (collision(active, board)) finishGame();
+    if (collision(active, board, 0, 0, active.matrix, getGravityDirection(gravityFlipped))) {
+      finishGame();
+    }
   } else {
     held = currentType;
-    spawnNext();
+    spawnNext(false);
   }
 
   canHold = false;
@@ -295,10 +341,11 @@ function holdPiece(): void {
 function hardDrop(): void {
   if (paused || gameOver) return;
 
+  const gravityDirection = getGravityDirection(gravityFlipped);
   let distance = 0;
 
-  while (!collision(active, board, 0, 1)) {
-    active.y += 1;
+  while (!collision(active, board, 0, gravityDirection, active.matrix, gravityDirection)) {
+    active.y += gravityDirection;
     distance += 1;
   }
 
@@ -358,7 +405,11 @@ function lockPiece(): void {
     combo = comboEnabled ? getNextCombo(combo, cleared) : 0;
     score += (rewards[cleared] ?? 800) * level
       + (comboEnabled ? getComboBonus(combo, level) : 0);
+    const previousLines = lines;
     lines += cleared;
+    if (gravityFlipEnabled && crossesGravityFlipMilestone(previousLines, lines)) {
+      gravityFlipPending = true;
+    }
     level = Math.floor(lines / 10) + 1;
   } else {
     combo = getNextCombo(combo, cleared);
@@ -426,6 +477,14 @@ function readComboSetting(): boolean {
 function readLockDelaySetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-lock-delay') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readGravityFlipSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-gravity-flip') !== 'false';
   } catch {
     return true;
   }
@@ -511,7 +570,10 @@ function restart(): void {
   gameOver = false;
   lockStartedAt = null;
   lineClearEffect = null;
+  gravityFlipped = false;
+  gravityFlipPending = false;
   active = createPiece(drawFromBag());
+  updateGravityStatus();
 
   fillUpcoming();
 
@@ -591,7 +653,8 @@ function drawBoard(): void {
   );
 
   if (!gameOver) {
-    const ghostY = getGhostY(active, board, ghostEnabled);
+    const gravityDirection = getGravityDirection(gravityFlipped);
+    const ghostY = getGhostY(active, board, ghostEnabled, gravityDirection);
 
     if (ghostY !== null) {
       active.matrix.forEach((row, y) =>
@@ -714,6 +777,8 @@ function drawPreview(
 
 function render(time: number): void {
   if (!paused && !gameOver) {
+    const gravityDirection = getGravityDirection(gravityFlipped);
+
     if (time - lastStatsUpdate >= 1000) {
       updateStats();
       lastStatsUpdate = time;
@@ -722,13 +787,13 @@ function render(time: number): void {
     const interval = Math.max(90, 800 - (level - 1) * 65);
 
     if (time - lastDrop >= interval) {
-      if (!move(0, 1) && !lockDelayEnabled) lockPiece();
+      if (!move(0, gravityDirection) && !lockDelayEnabled) lockPiece();
       lastDrop = time;
     }
 
     if (!gameOver && lockDelayEnabled) {
       const delay = updateLockDelay(
-        collision(active, board, 0, 1),
+        collision(active, board, 0, gravityDirection, active.matrix, gravityDirection),
         lockStartedAt,
         time,
       );
@@ -775,7 +840,7 @@ function handleKey(event: KeyboardEvent): void {
 
     case 'arrowdown':
     case 's':
-      move(0, 1);
+      softDrop();
       break;
 
     case 'arrowup':
@@ -800,7 +865,7 @@ window.addEventListener('keydown', handleKey);
 document.querySelector('#restart-button')?.addEventListener('click', restart);
 document.querySelector('[data-action="left"]')?.addEventListener('click', () => move(-1, 0));
 document.querySelector('[data-action="right"]')?.addEventListener('click', () => move(1, 0));
-document.querySelector('[data-action="down"]')?.addEventListener('click', () => move(0, 1));
+document.querySelector('[data-action="down"]')?.addEventListener('click', softDrop);
 document.querySelector('[data-action="rotate"]')?.addEventListener('click', rotateActive);
 document.querySelector('[data-action="drop"]')?.addEventListener('click', hardDrop);
 document.querySelector('[data-action="hold"]')?.addEventListener('click', holdPiece);
