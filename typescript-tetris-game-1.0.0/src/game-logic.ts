@@ -2,7 +2,7 @@
 export const COLUMNS = 10;
 export const ROWS = 20;
 
-export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
+export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L' | 'B';
 export type Matrix = number[][];
 export type Board = (PieceType | null)[][];
 export type ClearParticle = {
@@ -26,6 +26,11 @@ export type Piece = {
 export const LOCK_DELAY_MS = 500;
 export const GRAVITY_FLIP_LINE_INTERVAL = 10;
 export const SHAPESHIFT_INTERVAL_MS = 1000;
+export const BOMB_SPAWN_CHANCE = 0.05;
+
+export function shouldSpawnBomb(randomValue: number): boolean {
+  return randomValue >= 0 && randomValue < BOMB_SPAWN_CHANCE;
+}
 
 export type GravityDirection = 1 | -1;
 
@@ -116,7 +121,7 @@ export function createSeededRandom(seed: string): () => number {
   };
 }
 
-export const SHAPES: Record<PieceType, Matrix> = {
+export const SHAPES: Record<Exclude<PieceType, 'B'>, Matrix> = {
   I: [[1, 1, 1, 1]],
   O: [[1, 1], [1, 1]],
   T: [[0, 1, 0], [1, 1, 1]],
@@ -126,6 +131,10 @@ export const SHAPES: Record<PieceType, Matrix> = {
   L: [[0, 0, 1], [1, 1, 1]],
 };
 
+export function getPieceShape(type: PieceType): Matrix {
+  return type === 'B' ? [[1]] : SHAPES[type];
+}
+
 export function createBoard(): Board {
   return Array.from(
     { length: ROWS },
@@ -134,7 +143,7 @@ export function createBoard(): Board {
 }
 
 export function createPiece(type: PieceType): Piece {
-  const matrix = SHAPES[type].map((row) => [...row]);
+  const matrix = getPieceShape(type).map((row) => [...row]);
 
   return {
     type,
@@ -150,7 +159,7 @@ export function shapeshiftPiece(
   random: () => number = Math.random,
   gravityDirection: GravityDirection = 1,
 ): Piece {
-  const alternatives = (Object.keys(SHAPES) as PieceType[])
+  const alternatives = (Object.keys(SHAPES) as (keyof typeof SHAPES)[])
     .filter((type) => type !== piece.type);
   const type = alternatives[Math.floor(random() * alternatives.length)];
   const matrix = SHAPES[type].map((row) => [...row]);
@@ -164,6 +173,33 @@ export function shapeshiftPiece(
   return collision(candidate, board, 0, 0, matrix, gravityDirection)
     ? piece
     : candidate;
+}
+
+export function clearBombArea(
+  board: Board,
+  centerX: number,
+  centerY: number,
+): number {
+  let cleared = 0;
+
+  for (
+    let y = Math.max(0, centerY - 1);
+    y <= Math.min(ROWS - 1, centerY + 1);
+    y++
+  ) {
+    for (
+      let x = Math.max(0, centerX - 1);
+      x <= Math.min(COLUMNS - 1, centerX + 1);
+      x++
+    ) {
+      if (board[y][x] !== null) {
+        board[y][x] = null;
+        cleared++;
+      }
+    }
+  }
+
+  return cleared;
 }
 
 export function rotate(matrix: Matrix): Matrix {

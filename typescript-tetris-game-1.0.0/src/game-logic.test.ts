@@ -8,6 +8,7 @@ import {
   createBoard,
   createPiece,
   createSeededRandom,
+  clearBombArea,
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
@@ -21,6 +22,8 @@ import {
   rotate,
   collision,
   getGhostY,
+  getPieceShape,
+  shouldSpawnBomb,
 } from './game-logic';
 import { getSoundProfile } from './sound-effects';
 
@@ -98,6 +101,47 @@ describe('shapeshiftPiece', () => {
     board[0][4] = 'T';
 
     expect(shapeshiftPiece(piece, board, () => 0)).toBe(piece);
+  });
+});
+
+describe('bomb pieces', () => {
+  it('uses a single-cell shape without changing the seven-piece bag shapes', () => {
+    expect(Object.keys(SHAPES)).toHaveLength(7);
+    expect(getPieceShape('B')).toEqual([[1]]);
+    expect(createPiece('B').matrix).toEqual([[1]]);
+  });
+
+  it('spawns bombs rarely within the configured random range', () => {
+    expect(shouldSpawnBomb(0)).toBe(true);
+    expect(shouldSpawnBomb(0.049)).toBe(true);
+    expect(shouldSpawnBomb(0.05)).toBe(false);
+    expect(shouldSpawnBomb(1)).toBe(false);
+  });
+
+  it('clears occupied cells in a bounded 3 by 3 area', () => {
+    const board = createBoard();
+    board[9][4] = 'T';
+    board[10][5] = 'I';
+    board[8][3] = 'O';
+    board[11][5] = 'J';
+
+    expect(clearBombArea(board, 4, 9)).toBe(3);
+    expect(board[9][4]).toBeNull();
+    expect(board[10][5]).toBeNull();
+    expect(board[8][3]).toBeNull();
+    expect(board[11][5]).toBe('J');
+  });
+
+  it('handles explosions at board edges', () => {
+    const board = createBoard();
+    board[0][0] = 'T';
+    board[0][1] = 'I';
+    board[1][0] = 'O';
+
+    expect(clearBombArea(board, 0, 0)).toBe(3);
+    expect(board[0][0]).toBeNull();
+    expect(board[0][1]).toBeNull();
+    expect(board[1][0]).toBeNull();
   });
 });
 
