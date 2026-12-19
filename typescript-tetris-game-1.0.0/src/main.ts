@@ -5,9 +5,11 @@ import {
   COLUMNS,
   ROWS,
   SHAPES,
+  clearBombArea,
   createBoard,
   createPiece,
   createSeededRandom,
+  getPieceShape,
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
@@ -20,6 +22,7 @@ import {
   collision,
   rotate,
   getGhostY,
+  shouldSpawnBomb,
 } from './game-logic';
 import { getSoundProfile } from './sound-effects';
 
@@ -37,6 +40,7 @@ const COLORS: Record<PieceType, [string, string]> = {
   Z: ['#ff6b85', '#d83c65'],
   J: ['#5b9cff', '#3864d8'],
   L: ['#ffad61', '#e5773b'],
+  B: ['#ff6b4a', '#b92d43'],
 };
 
 // Sucht ein HTML-Element und wirft einen Fehler,
@@ -89,6 +93,7 @@ const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
 const comboToggle = getElement<HTMLInputElement>('#combo-toggle');
 const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
 const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
+const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
@@ -99,6 +104,7 @@ const nextContext = getCanvasContext(nextCanvas);
 
 const dailySeed = new Date().toISOString().slice(0, 10);
 let random = createSeededRandom(dailySeed);
+let bombEnabled = readBombSetting();
 dailySeedElement.textContent = dailySeed;
 
 let board: Board = createBoard();
@@ -189,6 +195,17 @@ gravityFlipToggle.addEventListener('change', () => {
   }
 });
 
+bombToggle.checked = bombEnabled;
+bombToggle.addEventListener('change', () => {
+  bombEnabled = bombToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-bomb', String(bombEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
 function playSound(effect: SoundEffect): void {
   if (!soundEnabled || !window.AudioContext) return;
 
@@ -240,6 +257,7 @@ function refillBag(): void {
 }
 
 function drawFromBag(): PieceType {
+  if (bombEnabled && shouldSpawnBomb(random())) return 'B';
   if (bag.length === 0) refillBag();
   return bag.pop()!;
 }
@@ -357,15 +375,19 @@ function lockPiece(): void {
   playSound('lock');
   piecesPlaced += 1;
 
-  for (let y = 0; y < active.matrix.length; y++) {
-    for (let x = 0; x < active.matrix[y].length; x++) {
-      if (!active.matrix[y][x]) continue;
+  if (active.type === 'B') {
+    if (clearBombArea(board, active.x, active.y) > 0) playSound('clear');
+  } else {
+    for (let y = 0; y < active.matrix.length; y++) {
+      for (let x = 0; x < active.matrix[y].length; x++) {
+        if (!active.matrix[y][x]) continue;
 
-      const boardY = active.y + y;
-      const boardX = active.x + x;
+        const boardY = active.y + y;
+        const boardX = active.x + x;
 
-      if (boardY >= 0) {
-        board[boardY][boardX] = active.type;
+        if (boardY >= 0) {
+          board[boardY][boardX] = active.type;
+        }
       }
     }
   }
@@ -485,6 +507,14 @@ function readLockDelaySetting(): boolean {
 function readGravityFlipSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-gravity-flip') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readBombSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-bomb') !== 'false';
   } catch {
     return true;
   }
@@ -740,7 +770,7 @@ function drawPreview(
   types.slice(0, slots).forEach((type, index) => {
     if (!type) return;
 
-    const matrix = SHAPES[type];
+    const matrix = getPieceShape(type);
     const tile = Math.min(
       20,
       (width - 28) / Math.max(matrix[0].length, matrix.length)
