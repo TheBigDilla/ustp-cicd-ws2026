@@ -15,6 +15,8 @@ import {
   getLinesPerMinute,
   getGravityDirection,
   getGravitySpawnY,
+  SHAPESHIFT_INTERVAL_MS,
+  shapeshiftPiece,
   updateLockDelay,
   rotate,
   collision,
@@ -74,6 +76,28 @@ describe('createPiece', () => {
     first.matrix[0][1] = 0;
 
     expect(second.matrix).toEqual(SHAPES.T);
+  });
+});
+
+describe('shapeshiftPiece', () => {
+  it('changes to a different shape while keeping the piece centered', () => {
+    const piece = createPiece('I');
+
+    const shifted = shapeshiftPiece(piece, createBoard(), () => 0);
+
+    expect(shifted.type).toBe('O');
+    expect(shifted.matrix).toEqual(SHAPES.O);
+    expect(shifted.x).toBe(piece.x + 1);
+    expect(shifted.y).toBe(-1);
+    expect(SHAPESHIFT_INTERVAL_MS).toBe(1000);
+  });
+
+  it('keeps the original shape if the new shape would collide', () => {
+    const piece = createPiece('I');
+    const board = createBoard();
+    board[0][4] = 'T';
+
+    expect(shapeshiftPiece(piece, board, () => 0)).toBe(piece);
   });
 });
 

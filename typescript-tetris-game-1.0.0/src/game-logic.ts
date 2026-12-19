@@ -25,6 +25,7 @@ export type Piece = {
 
 export const LOCK_DELAY_MS = 500;
 export const GRAVITY_FLIP_LINE_INTERVAL = 10;
+export const SHAPESHIFT_INTERVAL_MS = 1000;
 
 export type GravityDirection = 1 | -1;
 
@@ -141,6 +142,28 @@ export function createPiece(type: PieceType): Piece {
     x: Math.floor((COLUMNS - matrix[0].length) / 2),
     y: 0,
   };
+}
+
+export function shapeshiftPiece(
+  piece: Piece,
+  board: Board,
+  random: () => number = Math.random,
+  gravityDirection: GravityDirection = 1,
+): Piece {
+  const alternatives = (Object.keys(SHAPES) as PieceType[])
+    .filter((type) => type !== piece.type);
+  const type = alternatives[Math.floor(random() * alternatives.length)];
+  const matrix = SHAPES[type].map((row) => [...row]);
+  const candidate: Piece = {
+    type,
+    matrix,
+    x: piece.x + Math.floor((piece.matrix[0].length - matrix[0].length) / 2),
+    y: piece.y + Math.floor((piece.matrix.length - matrix.length) / 2),
+  };
+
+  return collision(candidate, board, 0, 0, matrix, gravityDirection)
+    ? piece
+    : candidate;
 }
 
 export function rotate(matrix: Matrix): Matrix {
