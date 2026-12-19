@@ -18,6 +18,8 @@ import {
   getGravityDirection,
   getGravitySpawnY,
   getLinesPerMinute,
+  SHAPESHIFT_INTERVAL_MS,
+  shapeshiftPiece,
   updateLockDelay,
   collision,
   rotate,
@@ -93,6 +95,7 @@ const soundToggle = getElement<HTMLInputElement>('#sound-toggle');
 const comboToggle = getElement<HTMLInputElement>('#combo-toggle');
 const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
 const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
+const shapeshifterToggle = getElement<HTMLInputElement>('#shapeshifter-toggle');
 const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
@@ -126,12 +129,14 @@ let paused = false;
 let gameOver = false;
 let lastDrop = 0;
 let lockStartedAt: number | null = null;
+let shapeShiftStartedAt = performance.now();
 let animationFrame = 0;
 let ghostEnabled = readGhostSetting();
 let soundEnabled = readSoundSetting();
 let comboEnabled = readComboSetting();
 let lockDelayEnabled = readLockDelaySetting();
 let gravityFlipEnabled = readGravityFlipSetting();
+let shapeshifterEnabled = readShapeshifterSetting();
 let gravityFlipped = false;
 let gravityFlipPending = false;
 let audioContext: AudioContext | null = null;
@@ -190,6 +195,18 @@ gravityFlipToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-gravity-flip', String(gravityFlipEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+shapeshifterToggle.checked = shapeshifterEnabled;
+shapeshifterToggle.addEventListener('change', () => {
+  shapeshifterEnabled = shapeshifterToggle.checked;
+  shapeShiftStartedAt = performance.now();
+
+  try {
+    localStorage.setItem('vector-blocks-shapeshifter', String(shapeshifterEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -287,6 +304,7 @@ function spawnNext(activatePendingGravity = true): void {
   }
 
   active = createFallingPiece(upcoming.shift()!);
+  shapeShiftStartedAt = performance.now();
   lockStartedAt = null;
   fillUpcoming();
   updateGravityStatus();
@@ -341,6 +359,7 @@ function holdPiece(): void {
 
   if (held) {
     active = createFallingPiece(held);
+    shapeShiftStartedAt = performance.now();
     held = currentType;
     lockStartedAt = null;
 
@@ -512,6 +531,14 @@ function readGravityFlipSetting(): boolean {
   }
 }
 
+function readShapeshifterSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-shapeshifter') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function readBombSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-bomb') !== 'false';
@@ -576,6 +603,7 @@ function togglePause(): void {
     overlay.hidden = true;
   }
 
+  shapeShiftStartedAt = now;
   lockStartedAt = null;
   lastDrop = now;
   updateStats();
@@ -599,6 +627,7 @@ function restart(): void {
   paused = false;
   gameOver = false;
   lockStartedAt = null;
+  shapeShiftStartedAt = performance.now();
   lineClearEffect = null;
   gravityFlipped = false;
   gravityFlipPending = false;
@@ -808,6 +837,15 @@ function drawPreview(
 function render(time: number): void {
   if (!paused && !gameOver) {
     const gravityDirection = getGravityDirection(gravityFlipped);
+
+    if (shapeshifterEnabled && time - shapeShiftStartedAt >= SHAPESHIFT_INTERVAL_MS) {
+      const shifted = shapeshiftPiece(active, board, random, gravityDirection);
+      if (shifted !== active) {
+        active = shifted;
+        lockStartedAt = null;
+      }
+      shapeShiftStartedAt = time;
+    }
 
     if (time - lastStatsUpdate >= 1000) {
       updateStats();
