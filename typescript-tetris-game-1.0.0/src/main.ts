@@ -18,6 +18,8 @@ import {
   getGravityDirection,
   getGravitySpawnY,
   getLinesPerMinute,
+  RISING_ROW_INTERVAL_MS,
+  raiseBoard,
   SHAPESHIFT_INTERVAL_MS,
   shapeshiftPiece,
   updateLockDelay,
@@ -97,6 +99,7 @@ const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
 const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
 const shapeshifterToggle = getElement<HTMLInputElement>('#shapeshifter-toggle');
 const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
+const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
@@ -137,6 +140,8 @@ let comboEnabled = readComboSetting();
 let lockDelayEnabled = readLockDelaySetting();
 let gravityFlipEnabled = readGravityFlipSetting();
 let shapeshifterEnabled = readShapeshifterSetting();
+let risingRowsEnabled = readRisingRowsSetting();
+let nextRisingRowAt = RISING_ROW_INTERVAL_MS;
 let gravityFlipped = false;
 let gravityFlipPending = false;
 let audioContext: AudioContext | null = null;
@@ -218,6 +223,23 @@ bombToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-bomb', String(bombEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+risingRowsToggle.checked = risingRowsEnabled;
+risingRowsToggle.addEventListener('change', () => {
+  risingRowsEnabled = risingRowsToggle.checked;
+  const elapsedMs = playedTimeMs + (
+    !paused && !gameOver
+      ? Math.max(0, performance.now() - playSegmentStartedAt)
+      : 0
+  );
+  nextRisingRowAt = elapsedMs + RISING_ROW_INTERVAL_MS;
+
+  try {
+    localStorage.setItem('vector-blocks-rising-rows', String(risingRowsEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -547,6 +569,14 @@ function readBombSetting(): boolean {
   }
 }
 
+function readRisingRowsSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-rising-rows') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
@@ -631,6 +661,7 @@ function restart(): void {
   lineClearEffect = null;
   gravityFlipped = false;
   gravityFlipPending = false;
+  nextRisingRowAt = RISING_ROW_INTERVAL_MS;
   active = createPiece(drawFromBag());
   updateGravityStatus();
 
@@ -837,8 +868,23 @@ function drawPreview(
 function render(time: number): void {
   if (!paused && !gameOver) {
     const gravityDirection = getGravityDirection(gravityFlipped);
+    const elapsedMs = playedTimeMs + Math.max(0, time - playSegmentStartedAt);
 
-    if (shapeshifterEnabled && time - shapeShiftStartedAt >= SHAPESHIFT_INTERVAL_MS) {
+    if (risingRowsEnabled && elapsedMs >= nextRisingRowAt) {
+      nextRisingRowAt = elapsedMs + RISING_ROW_INTERVAL_MS;
+      if (
+        raiseBoard(board, Math.floor(random() * COLUMNS)) ||
+        collision(active, board, 0, 0, active.matrix, gravityDirection)
+      ) {
+        finishGame();
+      }
+    }
+
+    if (
+      !gameOver &&
+      shapeshifterEnabled &&
+      time - shapeShiftStartedAt >= SHAPESHIFT_INTERVAL_MS
+    ) {
       const shifted = shapeshiftPiece(active, board, random, gravityDirection);
       if (shifted !== active) {
         active = shifted;
@@ -854,7 +900,7 @@ function render(time: number): void {
 
     const interval = Math.max(90, 800 - (level - 1) * 65);
 
-    if (time - lastDrop >= interval) {
+    if (!gameOver && time - lastDrop >= interval) {
       if (!move(0, gravityDirection) && !lockDelayEnabled) lockPiece();
       lastDrop = time;
     }
