@@ -16,6 +16,8 @@ import {
   getLinesPerMinute,
   getGravityDirection,
   getGravitySpawnY,
+  RISING_ROW_INTERVAL_MS,
+  raiseBoard,
   SHAPESHIFT_INTERVAL_MS,
   shapeshiftPiece,
   updateLockDelay,
@@ -39,6 +41,29 @@ describe('createBoard', () => {
     const board = createBoard();
 
     expect(board.every((row) => row.every((cell) => cell === null))).toBe(true);
+  });
+});
+
+describe('rising rows', () => {
+  it('pushes the stack up and adds a row with one gap at the bottom', () => {
+    const board = createBoard();
+    board[1][0] = 'T';
+
+    expect(raiseBoard(board, 4)).toBe(false);
+    expect(board[0][0]).toBe('T');
+    expect(board[ROWS - 1][4]).toBeNull();
+    expect(board[ROWS - 1].filter((cell) => cell === null)).toHaveLength(1);
+    expect(board[ROWS - 1].filter((cell) => cell !== null)).toHaveLength(COLUMNS - 1);
+    expect(RISING_ROW_INTERVAL_MS).toBe(30_000);
+  });
+
+  it('does not rise when occupied cells would be pushed off the top', () => {
+    const board = createBoard();
+    board[0][0] = 'T';
+    const original = board.map((row) => [...row]);
+
+    expect(raiseBoard(board, 4)).toBe(true);
+    expect(board).toEqual(original);
   });
 });
 

@@ -26,6 +26,7 @@ export type Piece = {
 export const LOCK_DELAY_MS = 500;
 export const GRAVITY_FLIP_LINE_INTERVAL = 10;
 export const SHAPESHIFT_INTERVAL_MS = 1000;
+export const RISING_ROW_INTERVAL_MS = 30_000;
 export const BOMB_SPAWN_CHANCE = 0.05;
 
 export function shouldSpawnBomb(randomValue: number): boolean {
@@ -140,6 +141,16 @@ export function createBoard(): Board {
     { length: ROWS },
     () => Array<PieceType | null>(COLUMNS).fill(null),
   );
+}
+
+export function raiseBoard(board: Board, gapX: number): boolean {
+  if (board[0].some((cell) => cell !== null)) return true;
+
+  board.shift();
+  const row = Array<PieceType | null>(COLUMNS).fill('J');
+  row[gapX] = null;
+  board.push(row);
+  return false;
 }
 
 export function createPiece(type: PieceType): Piece {
