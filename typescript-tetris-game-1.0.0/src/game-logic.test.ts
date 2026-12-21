@@ -6,8 +6,10 @@ import {
   SHAPES,
   crossesGravityFlipMilestone,
   createBoard,
+  createIceCell,
   createPiece,
   createSeededRandom,
+  clearCompletedLines,
   clearBombArea,
   createLineClearParticles,
   getComboBonus,
@@ -17,6 +19,8 @@ import {
   getGravityDirection,
   getGravitySpawnY,
   RISING_ROW_INTERVAL_MS,
+  ICE_CELL_DURABILITY,
+  ICE_CELL_SPAWN_CHANCE,
   raiseBoard,
   SHAPESHIFT_INTERVAL_MS,
   shapeshiftPiece,
@@ -26,7 +30,9 @@ import {
   getGhostY,
   getPieceShape,
   shouldSpawnBomb,
+  shouldSpawnIceCell,
 } from './game-logic';
+import type { BoardCell } from './game-logic';
 import { getSoundProfile } from './sound-effects';
 
 describe('createBoard', () => {
@@ -64,6 +70,60 @@ describe('rising rows', () => {
 
     expect(raiseBoard(board, 4)).toBe(true);
     expect(board).toEqual(original);
+  });
+});
+
+describe('ice cells', () => {
+  it('spawns ice cells only within the configured random range', () => {
+    expect(shouldSpawnIceCell(0)).toBe(true);
+    expect(shouldSpawnIceCell(ICE_CELL_SPAWN_CHANCE - 0.001)).toBe(true);
+    expect(shouldSpawnIceCell(ICE_CELL_SPAWN_CHANCE)).toBe(false);
+    expect(shouldSpawnIceCell(-0.001)).toBe(false);
+    expect(ICE_CELL_DURABILITY).toBe(2);
+  });
+
+  it('cracks on the first cleared line and breaks on the next', () => {
+    const board = createBoard();
+    board[ROWS - 1] = Array.from({ length: COLUMNS }, (_, x) =>
+      x === 3 ? createIceCell('T') : 'J',
+    );
+
+    const firstClear = clearCompletedLines(board);
+
+    expect(firstClear.clearedLines).toHaveLength(1);
+    expect(firstClear.board[ROWS - 1][3]).toEqual({
+      type: 'T',
+      remainingClears: 1,
+    });
+    expect(firstClear.board[ROWS - 1].filter((cell) => cell !== null))
+      .toHaveLength(1);
+
+    firstClear.board[ROWS - 1] = firstClear.board[ROWS - 1].map((cell) =>
+      cell === null ? 'J' : cell,
+    );
+    const secondClear = clearCompletedLines(firstClear.board);
+
+    expect(secondClear.clearedLines).toHaveLength(1);
+    expect(secondClear.board.every((row) => row.every((cell) => cell === null)))
+      .toBe(true);
+  });
+
+  it('keeps cracked cells in order when multiple lines clear', () => {
+    const board = createBoard();
+    board[5] = Array<BoardCell>(COLUMNS).fill('J');
+    board[10] = Array.from({ length: COLUMNS }, (_, x) =>
+      x === 3 ? createIceCell('T') : 'J',
+    );
+    board[15][0] = 'L';
+
+    const result = clearCompletedLines(board);
+
+    expect(result.clearedLines.map(({ y }) => y)).toEqual([5, 10]);
+    expect(result.board[10][3]).toEqual({
+      type: 'T',
+      remainingClears: 1,
+    });
+    expect(result.board[15][0]).toBe('L');
   });
 });
 

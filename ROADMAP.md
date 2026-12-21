@@ -38,7 +38,7 @@ Status values: planned, done, changed, skipped.
 | 9 | Bomb piece: a rare piece that clears a three by three area when it locks | done |
 | 10 | Shapeshifter piece: changes its shape every second while falling | done |
 | 11 | Rising rows: a row with one gap appears at the bottom every 30 seconds | done |
-| 12 | Ice blocks: some cells need two line clears to disappear | planned |
+| 12 | Ice blocks: some cells need two line clears to disappear | done |
 | 13 | Wind: a random sideways push with a clear warning before it happens | planned |
 | 14 | Boss piece: a giant block that appears at every fifth level | planned |
 
