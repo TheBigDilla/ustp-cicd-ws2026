@@ -4,7 +4,12 @@ export const ROWS = 20;
 
 export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L' | 'B';
 export type Matrix = number[][];
-export type Board = (PieceType | null)[][];
+export type IceCell = {
+  type: PieceType;
+  remainingClears: number;
+};
+export type BoardCell = PieceType | IceCell | null;
+export type Board = BoardCell[][];
 export type ClearParticle = {
   type: PieceType;
   x: number;
@@ -28,9 +33,61 @@ export const GRAVITY_FLIP_LINE_INTERVAL = 10;
 export const SHAPESHIFT_INTERVAL_MS = 1000;
 export const RISING_ROW_INTERVAL_MS = 30_000;
 export const BOMB_SPAWN_CHANCE = 0.05;
+export const ICE_CELL_SPAWN_CHANCE = 0.12;
+export const ICE_CELL_DURABILITY = 2;
 
 export function shouldSpawnBomb(randomValue: number): boolean {
   return randomValue >= 0 && randomValue < BOMB_SPAWN_CHANCE;
+}
+
+export function shouldSpawnIceCell(randomValue: number): boolean {
+  return randomValue >= 0 && randomValue < ICE_CELL_SPAWN_CHANCE;
+}
+
+export function createIceCell(type: PieceType): IceCell {
+  return { type, remainingClears: ICE_CELL_DURABILITY };
+}
+
+export function isIceCell(cell: BoardCell): cell is IceCell {
+  return typeof cell === 'object' && cell !== null;
+}
+
+export function clearCompletedLines(
+  board: Board,
+): { board: Board; clearedLines: ClearedLine[] } {
+  const clearedLines: ClearedLine[] = [];
+  const remainingRows: Board[number][] = [];
+
+  board.forEach((row, y) => {
+    if (!row.every((cell) => cell !== null)) {
+      remainingRows.push(row);
+      return;
+    }
+
+    clearedLines.push({
+      y,
+      cells: row.map((cell) => isIceCell(cell) ? cell.type : cell as PieceType),
+    });
+
+    const crackedRow = row.map((cell) => {
+      if (!isIceCell(cell)) return null;
+      if (cell.remainingClears <= 1) return null;
+      return { ...cell, remainingClears: cell.remainingClears - 1 };
+    });
+
+    if (crackedRow.some((cell) => cell !== null)) remainingRows.push(crackedRow);
+  });
+
+  return {
+    board: [
+      ...Array.from(
+        { length: ROWS - remainingRows.length },
+        () => Array<BoardCell>(COLUMNS).fill(null),
+      ),
+      ...remainingRows,
+    ],
+    clearedLines,
+  };
 }
 
 export type GravityDirection = 1 | -1;
@@ -139,7 +196,7 @@ export function getPieceShape(type: PieceType): Matrix {
 export function createBoard(): Board {
   return Array.from(
     { length: ROWS },
-    () => Array<PieceType | null>(COLUMNS).fill(null),
+    () => Array<BoardCell>(COLUMNS).fill(null),
   );
 }
 
@@ -147,7 +204,7 @@ export function raiseBoard(board: Board, gapX: number): boolean {
   if (board[0].some((cell) => cell !== null)) return true;
 
   board.shift();
-  const row = Array<PieceType | null>(COLUMNS).fill('J');
+  const row = Array<BoardCell>(COLUMNS).fill('J');
   row[gapX] = null;
   board.push(row);
   return false;

@@ -18,6 +18,9 @@ import {
   getGravityDirection,
   getGravitySpawnY,
   getLinesPerMinute,
+  clearCompletedLines,
+  createIceCell,
+  isIceCell,
   RISING_ROW_INTERVAL_MS,
   raiseBoard,
   SHAPESHIFT_INTERVAL_MS,
@@ -27,6 +30,7 @@ import {
   rotate,
   getGhostY,
   shouldSpawnBomb,
+  shouldSpawnIceCell,
 } from './game-logic';
 import { getSoundProfile } from './sound-effects';
 
@@ -100,6 +104,7 @@ const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
 const shapeshifterToggle = getElement<HTMLInputElement>('#shapeshifter-toggle');
 const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
 const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
+const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
@@ -110,7 +115,9 @@ const nextContext = getCanvasContext(nextCanvas);
 
 const dailySeed = new Date().toISOString().slice(0, 10);
 let random = createSeededRandom(dailySeed);
+const iceRandom = createSeededRandom(`${dailySeed}-ice`);
 let bombEnabled = readBombSetting();
+let iceEnabled = readIceSetting();
 dailySeedElement.textContent = dailySeed;
 
 let board: Board = createBoard();
@@ -240,6 +247,17 @@ risingRowsToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-rising-rows', String(risingRowsEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+iceToggle.checked = iceEnabled;
+iceToggle.addEventListener('change', () => {
+  iceEnabled = iceToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-ice', String(iceEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -427,25 +445,17 @@ function lockPiece(): void {
         const boardX = active.x + x;
 
         if (boardY >= 0) {
-          board[boardY][boardX] = active.type;
+          board[boardY][boardX] = iceEnabled && shouldSpawnIceCell(iceRandom())
+            ? createIceCell(active.type)
+            : active.type;
         }
       }
     }
   }
 
-  const clearedLines: ClearedLine[] = [];
-
-  board = board.filter((row, y) => {
-    if (row.every((cell) => cell !== null)) {
-      clearedLines.push({
-        y,
-        cells: row.filter((cell): cell is PieceType => cell !== null),
-      });
-      return false;
-    }
-
-    return true;
-  });
+  const result = clearCompletedLines(board);
+  board = result.board;
+  const clearedLines: ClearedLine[] = result.clearedLines;
 
   const cleared = clearedLines.length;
 
@@ -456,10 +466,6 @@ function lockPiece(): void {
       particles: createLineClearParticles(clearedLines),
       startedAt: performance.now(),
     };
-  }
-
-  while (board.length < ROWS) {
-    board.unshift(Array<PieceType | null>(COLUMNS).fill(null));
   }
 
   const rewards = [0, 100, 300, 500, 800];
@@ -572,6 +578,14 @@ function readBombSetting(): boolean {
 function readRisingRowsSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-rising-rows') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readIceSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-ice') !== 'false';
   } catch {
     return true;
   }
@@ -737,8 +751,21 @@ function drawBoard(): void {
   }
 
   board.forEach((row, y) =>
-    row.forEach((type, x) => {
-      if (type) paintBlock(context, type, x * CELL, y * CELL, CELL);
+    row.forEach((cell, x) => {
+      if (!cell) return;
+
+      const type = isIceCell(cell) ? cell.type : cell;
+      const px = x * CELL;
+      const py = y * CELL;
+      paintBlock(context, type, px, py, CELL);
+
+      if (isIceCell(cell)) {
+        context.fillStyle = 'rgba(153, 235, 255, 0.35)';
+        context.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
+        context.strokeStyle = 'rgba(220, 250, 255, 0.85)';
+        context.lineWidth = 1.5;
+        context.strokeRect(px + 4, py + 4, CELL - 8, CELL - 8);
+      }
     })
   );
 
