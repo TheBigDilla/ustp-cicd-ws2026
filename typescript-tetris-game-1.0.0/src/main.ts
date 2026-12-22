@@ -23,7 +23,10 @@ import {
   isIceCell,
   RISING_ROW_INTERVAL_MS,
   raiseBoard,
+  pushPiece,
   SHAPESHIFT_INTERVAL_MS,
+  WIND_INTERVAL_MS,
+  WIND_WARNING_MS,
   shapeshiftPiece,
   updateLockDelay,
   collision,
@@ -106,6 +109,7 @@ const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
 const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
+const windStatus = getElement<HTMLElement>('#wind-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -116,8 +120,10 @@ const nextContext = getCanvasContext(nextCanvas);
 const dailySeed = new Date().toISOString().slice(0, 10);
 let random = createSeededRandom(dailySeed);
 const iceRandom = createSeededRandom(`${dailySeed}-ice`);
+const windRandom = createSeededRandom(`${dailySeed}-wind`);
 let bombEnabled = readBombSetting();
 let iceEnabled = readIceSetting();
+let windEnabled = readWindSetting();
 dailySeedElement.textContent = dailySeed;
 
 let board: Board = createBoard();
@@ -149,6 +155,8 @@ let gravityFlipEnabled = readGravityFlipSetting();
 let shapeshifterEnabled = readShapeshifterSetting();
 let risingRowsEnabled = readRisingRowsSetting();
 let nextRisingRowAt = RISING_ROW_INTERVAL_MS;
+let nextWindAt = WIND_INTERVAL_MS;
+let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
 let gravityFlipPending = false;
 let audioContext: AudioContext | null = null;
@@ -258,6 +266,25 @@ iceToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-ice', String(iceEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+const windToggle = getElement<HTMLInputElement>('#wind-toggle');
+windToggle.checked = windEnabled;
+windToggle.addEventListener('change', () => {
+  windEnabled = windToggle.checked;
+  const elapsedMs = playedTimeMs + (
+    !paused && !gameOver
+      ? Math.max(0, performance.now() - playSegmentStartedAt)
+      : 0
+  );
+  nextWindAt = elapsedMs + WIND_INTERVAL_MS;
+  windStatus.hidden = true;
+
+  try {
+    localStorage.setItem('vector-blocks-wind', String(windEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -591,6 +618,14 @@ function readIceSetting(): boolean {
   }
 }
 
+function readWindSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-wind') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
@@ -676,6 +711,9 @@ function restart(): void {
   gravityFlipped = false;
   gravityFlipPending = false;
   nextRisingRowAt = RISING_ROW_INTERVAL_MS;
+  nextWindAt = WIND_INTERVAL_MS;
+  windDirection = windRandom() < 0.5 ? -1 : 1;
+  windStatus.hidden = true;
   active = createPiece(drawFromBag());
   updateGravityStatus();
 
@@ -896,6 +934,23 @@ function render(time: number): void {
   if (!paused && !gameOver) {
     const gravityDirection = getGravityDirection(gravityFlipped);
     const elapsedMs = playedTimeMs + Math.max(0, time - playSegmentStartedAt);
+
+    if (windEnabled && elapsedMs >= nextWindAt) {
+      const pushed = pushPiece(active, board, windDirection, gravityDirection);
+      if (pushed !== active) {
+        active = pushed;
+        lockStartedAt = null;
+      }
+      nextWindAt = elapsedMs + WIND_INTERVAL_MS;
+      windDirection = windRandom() < 0.5 ? -1 : 1;
+      windStatus.hidden = true;
+    } else if (windEnabled && elapsedMs >= nextWindAt - WIND_WARNING_MS) {
+      const secondsLeft = Math.ceil((nextWindAt - elapsedMs) / 1000);
+      windStatus.textContent = `WIND ${windDirection < 0 ? '←' : '→'} IN ${secondsLeft}`;
+      windStatus.hidden = false;
+    } else {
+      windStatus.hidden = true;
+    }
 
     if (risingRowsEnabled && elapsedMs >= nextRisingRowAt) {
       nextRisingRowAt = elapsedMs + RISING_ROW_INTERVAL_MS;
