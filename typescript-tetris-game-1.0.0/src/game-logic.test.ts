@@ -21,7 +21,10 @@ import {
   RISING_ROW_INTERVAL_MS,
   ICE_CELL_DURABILITY,
   ICE_CELL_SPAWN_CHANCE,
+  WIND_INTERVAL_MS,
+  WIND_WARNING_MS,
   raiseBoard,
+  pushPiece,
   SHAPESHIFT_INTERVAL_MS,
   shapeshiftPiece,
   updateLockDelay,
@@ -70,6 +73,25 @@ describe('rising rows', () => {
 
     expect(raiseBoard(board, 4)).toBe(true);
     expect(board).toEqual(original);
+  });
+});
+
+describe('wind', () => {
+  it('pushes a piece one cell sideways when the path is clear', () => {
+    const piece = createPiece('O');
+    const pushed = pushPiece(piece, createBoard(), -1);
+
+    expect(pushed.x).toBe(piece.x - 1);
+    expect(piece.x).not.toBe(pushed.x);
+    expect(WIND_INTERVAL_MS).toBe(20_000);
+    expect(WIND_WARNING_MS).toBe(2000);
+  });
+
+  it('leaves a piece in place when the wind would cause a collision', () => {
+    const piece = createPiece('O');
+    piece.x = 0;
+
+    expect(pushPiece(piece, createBoard(), -1)).toBe(piece);
   });
 });
 

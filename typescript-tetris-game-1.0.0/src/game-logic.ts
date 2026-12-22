@@ -32,6 +32,8 @@ export const LOCK_DELAY_MS = 500;
 export const GRAVITY_FLIP_LINE_INTERVAL = 10;
 export const SHAPESHIFT_INTERVAL_MS = 1000;
 export const RISING_ROW_INTERVAL_MS = 30_000;
+export const WIND_INTERVAL_MS = 20_000;
+export const WIND_WARNING_MS = 2000;
 export const BOMB_SPAWN_CHANCE = 0.05;
 export const ICE_CELL_SPAWN_CHANCE = 0.12;
 export const ICE_CELL_DURABILITY = 2;
@@ -208,6 +210,19 @@ export function raiseBoard(board: Board, gapX: number): boolean {
   row[gapX] = null;
   board.push(row);
   return false;
+}
+
+export function pushPiece(
+  piece: Piece,
+  board: Board,
+  direction: -1 | 1,
+  gravityDirection: GravityDirection = 1,
+): Piece {
+  if (collision(piece, board, direction, 0, piece.matrix, gravityDirection)) {
+    return piece;
+  }
+
+  return { ...piece, x: piece.x + direction };
 }
 
 export function createPiece(type: PieceType): Piece {

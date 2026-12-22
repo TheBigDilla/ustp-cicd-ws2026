@@ -39,7 +39,7 @@ Status values: planned, done, changed, skipped.
 | 10 | Shapeshifter piece: changes its shape every second while falling | done |
 | 11 | Rising rows: a row with one gap appears at the bottom every 30 seconds | done |
 | 12 | Ice blocks: some cells need two line clears to disappear | done |
-| 13 | Wind: a random sideways push with a clear warning before it happens | planned |
+| 13 | Wind: a random sideways push with a clear warning before it happens | done |
 | 14 | Boss piece: a giant block that appears at every fifth level | planned |
 
 ### Week 3: Systems and surprises
