@@ -4,6 +4,8 @@ import {
   COLUMNS,
   ROWS,
   SHAPES,
+  BOSS_LEVEL_INTERVAL,
+  crossesBossLevelMilestone,
   crossesGravityFlipMilestone,
   createBoard,
   createIceCell,
@@ -161,6 +163,28 @@ describe('SHAPES', () => {
       const blockCount = shape.flat().filter((cell) => cell === 1).length;
       expect(blockCount).toBe(4);
     }
+  });
+});
+
+describe('boss pieces', () => {
+  it('detects transitions into every fifth level', () => {
+    expect(crossesBossLevelMilestone(4, 5)).toBe(true);
+    expect(crossesBossLevelMilestone(9, 10)).toBe(true);
+    expect(crossesBossLevelMilestone(5, 6)).toBe(false);
+    expect(crossesBossLevelMilestone(4, 4)).toBe(false);
+    expect(BOSS_LEVEL_INTERVAL).toBe(5);
+  });
+
+  it('creates a solid 3 by 3 boss without adding it to the regular bag shapes', () => {
+    const boss = createPiece('G');
+
+    expect(getPieceShape('G')).toEqual([
+      [1, 1, 1],
+      [1, 1, 1],
+      [1, 1, 1],
+    ]);
+    expect(boss.matrix).toEqual(getPieceShape('G'));
+    expect(Object.keys(SHAPES)).toHaveLength(7);
   });
 });
 
