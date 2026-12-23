@@ -2,7 +2,7 @@
 export const COLUMNS = 10;
 export const ROWS = 20;
 
-export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L' | 'B';
+export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L' | 'B' | 'G';
 export type Matrix = number[][];
 export type IceCell = {
   type: PieceType;
@@ -37,6 +37,15 @@ export const WIND_WARNING_MS = 2000;
 export const BOMB_SPAWN_CHANCE = 0.05;
 export const ICE_CELL_SPAWN_CHANCE = 0.12;
 export const ICE_CELL_DURABILITY = 2;
+export const BOSS_LEVEL_INTERVAL = 5;
+
+export function crossesBossLevelMilestone(
+  previousLevel: number,
+  currentLevel: number,
+): boolean {
+  return Math.floor(currentLevel / BOSS_LEVEL_INTERVAL)
+    > Math.floor(previousLevel / BOSS_LEVEL_INTERVAL);
+}
 
 export function shouldSpawnBomb(randomValue: number): boolean {
   return randomValue >= 0 && randomValue < BOMB_SPAWN_CHANCE;
@@ -181,7 +190,7 @@ export function createSeededRandom(seed: string): () => number {
   };
 }
 
-export const SHAPES: Record<Exclude<PieceType, 'B'>, Matrix> = {
+export const SHAPES: Record<Exclude<PieceType, 'B' | 'G'>, Matrix> = {
   I: [[1, 1, 1, 1]],
   O: [[1, 1], [1, 1]],
   T: [[0, 1, 0], [1, 1, 1]],
@@ -192,7 +201,9 @@ export const SHAPES: Record<Exclude<PieceType, 'B'>, Matrix> = {
 };
 
 export function getPieceShape(type: PieceType): Matrix {
-  return type === 'B' ? [[1]] : SHAPES[type];
+  if (type === 'B') return [[1]];
+  if (type === 'G') return [[1, 1, 1], [1, 1, 1], [1, 1, 1]];
+  return SHAPES[type];
 }
 
 export function createBoard(): Board {

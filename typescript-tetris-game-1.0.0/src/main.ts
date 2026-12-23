@@ -13,6 +13,7 @@ import {
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
+  crossesBossLevelMilestone,
   crossesGravityFlipMilestone,
   formatPlayTime,
   getGravityDirection,
@@ -52,6 +53,7 @@ const COLORS: Record<PieceType, [string, string]> = {
   J: ['#5b9cff', '#3864d8'],
   L: ['#ffad61', '#e5773b'],
   B: ['#ff6b4a', '#b92d43'],
+  G: ['#ffd166', '#b97818'],
 };
 
 // Sucht ein HTML-Element und wirft einen Fehler,
@@ -106,6 +108,7 @@ const lockDelayToggle = getElement<HTMLInputElement>('#lock-delay-toggle');
 const gravityFlipToggle = getElement<HTMLInputElement>('#gravity-flip-toggle');
 const shapeshifterToggle = getElement<HTMLInputElement>('#shapeshifter-toggle');
 const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
+const bossToggle = getElement<HTMLInputElement>('#boss-toggle');
 const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
@@ -122,6 +125,7 @@ let random = createSeededRandom(dailySeed);
 const iceRandom = createSeededRandom(`${dailySeed}-ice`);
 const windRandom = createSeededRandom(`${dailySeed}-wind`);
 let bombEnabled = readBombSetting();
+let bossEnabled = readBossSetting();
 let iceEnabled = readIceSetting();
 let windEnabled = readWindSetting();
 dailySeedElement.textContent = dailySeed;
@@ -238,6 +242,17 @@ bombToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-bomb', String(bombEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+bossToggle.checked = bossEnabled;
+bossToggle.addEventListener('change', () => {
+  bossEnabled = bossToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-boss', String(bossEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -502,11 +517,15 @@ function lockPiece(): void {
     score += (rewards[cleared] ?? 800) * level
       + (comboEnabled ? getComboBonus(combo, level) : 0);
     const previousLines = lines;
+    const previousLevel = level;
     lines += cleared;
     if (gravityFlipEnabled && crossesGravityFlipMilestone(previousLines, lines)) {
       gravityFlipPending = true;
     }
     level = Math.floor(lines / 10) + 1;
+    if (bossEnabled && crossesBossLevelMilestone(previousLevel, level)) {
+      upcoming.unshift('G');
+    }
   } else {
     combo = getNextCombo(combo, cleared);
   }
@@ -597,6 +616,14 @@ function readShapeshifterSetting(): boolean {
 function readBombSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-bomb') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readBossSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-boss') !== 'false';
   } catch {
     return true;
   }
@@ -965,6 +992,7 @@ function render(time: number): void {
     if (
       !gameOver &&
       shapeshifterEnabled &&
+      active.type !== 'G' &&
       time - shapeShiftStartedAt >= SHAPESHIFT_INTERVAL_MS
     ) {
       const shifted = shapeshiftPiece(active, board, random, gravityDirection);
