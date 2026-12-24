@@ -36,6 +36,7 @@ import {
   shouldSpawnBomb,
   shouldSpawnIceCell,
 } from './game-logic';
+import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
 
 
@@ -158,13 +159,61 @@ let lockDelayEnabled = readLockDelaySetting();
 let gravityFlipEnabled = readGravityFlipSetting();
 let shapeshifterEnabled = readShapeshifterSetting();
 let risingRowsEnabled = readRisingRowsSetting();
-let nextRisingRowAt = RISING_ROW_INTERVAL_MS;
-let nextWindAt = WIND_INTERVAL_MS;
 let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
 let gravityFlipPending = false;
 let audioContext: AudioContext | null = null;
 let lineClearEffect: { rows: number[]; particles: ClearParticle[]; startedAt: number } | null = null;
+
+const eventScheduler = new TimedEventScheduler([
+  {
+    id: 'wind',
+    intervalMs: WIND_INTERVAL_MS,
+    warningMs: WIND_WARNING_MS,
+    enabled: () => windEnabled,
+    onWarning: (secondsLeft) => {
+      if (secondsLeft === null) {
+        windStatus.hidden = true;
+        return;
+      }
+      windStatus.textContent = `WIND ${windDirection < 0 ? '←' : '→'} IN ${secondsLeft}`;
+      windStatus.hidden = false;
+    },
+    onTrigger: () => {
+      const pushed = pushPiece(
+        active,
+        board,
+        windDirection,
+        getGravityDirection(gravityFlipped),
+      );
+      if (pushed !== active) {
+        active = pushed;
+        lockStartedAt = null;
+      }
+      windDirection = windRandom() < 0.5 ? -1 : 1;
+    },
+  },
+  {
+    id: 'rising-rows',
+    intervalMs: RISING_ROW_INTERVAL_MS,
+    enabled: () => risingRowsEnabled,
+    onTrigger: () => {
+      if (
+        raiseBoard(board, Math.floor(random() * COLUMNS)) ||
+        collision(
+          active,
+          board,
+          0,
+          0,
+          active.matrix,
+          getGravityDirection(gravityFlipped),
+        )
+      ) {
+        finishGame();
+      }
+    },
+  },
+]);
 
 ghostToggle.checked = ghostEnabled;
 ghostToggle.addEventListener('change', () => {
@@ -266,7 +315,7 @@ risingRowsToggle.addEventListener('change', () => {
       ? Math.max(0, performance.now() - playSegmentStartedAt)
       : 0
   );
-  nextRisingRowAt = elapsedMs + RISING_ROW_INTERVAL_MS;
+  eventScheduler.resetEvent('rising-rows', elapsedMs);
 
   try {
     localStorage.setItem('vector-blocks-rising-rows', String(risingRowsEnabled));
@@ -295,7 +344,7 @@ windToggle.addEventListener('change', () => {
       ? Math.max(0, performance.now() - playSegmentStartedAt)
       : 0
   );
-  nextWindAt = elapsedMs + WIND_INTERVAL_MS;
+  eventScheduler.resetEvent('wind', elapsedMs);
   windStatus.hidden = true;
 
   try {
@@ -737,8 +786,7 @@ function restart(): void {
   lineClearEffect = null;
   gravityFlipped = false;
   gravityFlipPending = false;
-  nextRisingRowAt = RISING_ROW_INTERVAL_MS;
-  nextWindAt = WIND_INTERVAL_MS;
+  eventScheduler.reset();
   windDirection = windRandom() < 0.5 ? -1 : 1;
   windStatus.hidden = true;
   active = createPiece(drawFromBag());
@@ -962,32 +1010,7 @@ function render(time: number): void {
     const gravityDirection = getGravityDirection(gravityFlipped);
     const elapsedMs = playedTimeMs + Math.max(0, time - playSegmentStartedAt);
 
-    if (windEnabled && elapsedMs >= nextWindAt) {
-      const pushed = pushPiece(active, board, windDirection, gravityDirection);
-      if (pushed !== active) {
-        active = pushed;
-        lockStartedAt = null;
-      }
-      nextWindAt = elapsedMs + WIND_INTERVAL_MS;
-      windDirection = windRandom() < 0.5 ? -1 : 1;
-      windStatus.hidden = true;
-    } else if (windEnabled && elapsedMs >= nextWindAt - WIND_WARNING_MS) {
-      const secondsLeft = Math.ceil((nextWindAt - elapsedMs) / 1000);
-      windStatus.textContent = `WIND ${windDirection < 0 ? '←' : '→'} IN ${secondsLeft}`;
-      windStatus.hidden = false;
-    } else {
-      windStatus.hidden = true;
-    }
-
-    if (risingRowsEnabled && elapsedMs >= nextRisingRowAt) {
-      nextRisingRowAt = elapsedMs + RISING_ROW_INTERVAL_MS;
-      if (
-        raiseBoard(board, Math.floor(random() * COLUMNS)) ||
-        collision(active, board, 0, 0, active.matrix, gravityDirection)
-      ) {
-        finishGame();
-      }
-    }
+    eventScheduler.update(elapsedMs);
 
     if (
       !gameOver &&

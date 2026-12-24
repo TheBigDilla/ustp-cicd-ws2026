@@ -39,6 +39,63 @@ import {
 } from './game-logic';
 import type { BoardCell } from './game-logic';
 import { getSoundProfile } from './sound-effects';
+import { TimedEventScheduler } from './timed-event-scheduler';
+
+describe('TimedEventScheduler', () => {
+  it('warns before triggering and schedules the next interval', () => {
+    const warnings: (number | null)[] = [];
+    let triggered = 0;
+    const scheduler = new TimedEventScheduler([{
+      id: 'test',
+      intervalMs: 10_000,
+      warningMs: 2000,
+      enabled: () => true,
+      onWarning: (secondsLeft) => warnings.push(secondsLeft),
+      onTrigger: () => triggered++,
+    }]);
+
+    scheduler.update(7999);
+    scheduler.update(8000);
+    scheduler.update(9999);
+    expect(warnings).toEqual([null, 2, 1]);
+    expect(triggered).toBe(0);
+
+    scheduler.update(10_000);
+    scheduler.update(19_999);
+    expect(triggered).toBe(1);
+    scheduler.update(20_000);
+    expect(triggered).toBe(2);
+  });
+
+  it('does not trigger disabled events and resets event deadlines', () => {
+    let enabled = false;
+    let triggered = 0;
+    const scheduler = new TimedEventScheduler([{
+      id: 'test',
+      intervalMs: 1000,
+      enabled: () => enabled,
+      onTrigger: () => triggered++,
+    }]);
+
+    scheduler.update(5000);
+    expect(triggered).toBe(0);
+    enabled = true;
+    scheduler.update(5000);
+    expect(triggered).toBe(1);
+
+    scheduler.resetEvent('test', 5000);
+    scheduler.update(5999);
+    expect(triggered).toBe(1);
+    scheduler.update(6000);
+    expect(triggered).toBe(2);
+
+    scheduler.reset();
+    scheduler.update(999);
+    expect(triggered).toBe(2);
+    scheduler.update(1000);
+    expect(triggered).toBe(3);
+  });
+});
 
 describe('createBoard', () => {
   it('creates a board with 20 rows and 10 columns', () => {
