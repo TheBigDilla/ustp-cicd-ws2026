@@ -11,6 +11,7 @@ import {
   createSeededRandom,
   getPieceShape,
   createLineClearParticles,
+  createBonusCell,
   getComboBonus,
   getNextCombo,
   crossesBossLevelMilestone,
@@ -22,6 +23,7 @@ import {
   clearCompletedLines,
   createIceCell,
   isIceCell,
+  isBonusCell,
   RISING_ROW_INTERVAL_MS,
   raiseBoard,
   pushPiece,
@@ -35,6 +37,7 @@ import {
   getGhostY,
   shouldSpawnBomb,
   shouldSpawnIceCell,
+  shouldSpawnBonusItem,
 } from './game-logic';
 import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
@@ -98,6 +101,7 @@ const bestElement = getElement<HTMLElement>('#best');
 const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const comboElement = getElement<HTMLElement>('#combo');
+const bonusItemsElement = getElement<HTMLElement>('#bonus-items');
 const piecesPlacedElement = getElement<HTMLElement>('#pieces-placed');
 const playTimeElement = getElement<HTMLElement>('#play-time');
 const linesPerMinuteElement = getElement<HTMLElement>('#lines-per-minute');
@@ -112,6 +116,7 @@ const bombToggle = getElement<HTMLInputElement>('#bomb-toggle');
 const bossToggle = getElement<HTMLInputElement>('#boss-toggle');
 const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
+const bonusItemsToggle = getElement<HTMLInputElement>('#bonus-items-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const windStatus = getElement<HTMLElement>('#wind-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
@@ -124,10 +129,12 @@ const nextContext = getCanvasContext(nextCanvas);
 const dailySeed = new Date().toISOString().slice(0, 10);
 let random = createSeededRandom(dailySeed);
 const iceRandom = createSeededRandom(`${dailySeed}-ice`);
+let bonusRandom = createSeededRandom(`${dailySeed}-bonus`);
 const windRandom = createSeededRandom(`${dailySeed}-wind`);
 let bombEnabled = readBombSetting();
 let bossEnabled = readBossSetting();
 let iceEnabled = readIceSetting();
+let bonusItemsEnabled = readBonusSetting();
 let windEnabled = readWindSetting();
 dailySeedElement.textContent = dailySeed;
 
@@ -140,6 +147,7 @@ let canHold = true;
 let score = 0;
 let lines = 0;
 let combo = 0;
+let bonusItemsCollected = 0;
 let piecesPlaced = 0;
 let playedTimeMs = 0;
 let playSegmentStartedAt = performance.now();
@@ -330,6 +338,17 @@ iceToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-ice', String(iceEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+bonusItemsToggle.checked = bonusItemsEnabled;
+bonusItemsToggle.addEventListener('change', () => {
+  bonusItemsEnabled = bonusItemsToggle.checked;
+
+  try {
+    localStorage.setItem('vector-blocks-bonus-items', String(bonusItemsEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -536,9 +555,10 @@ function lockPiece(): void {
         const boardX = active.x + x;
 
         if (boardY >= 0) {
+          const hasBonus = shouldSpawnBonusItem(bonusRandom()) && bonusItemsEnabled;
           board[boardY][boardX] = iceEnabled && shouldSpawnIceCell(iceRandom())
-            ? createIceCell(active.type)
-            : active.type;
+            ? createIceCell(active.type, hasBonus)
+            : hasBonus ? createBonusCell(active.type) : active.type;
         }
       }
     }
@@ -546,6 +566,7 @@ function lockPiece(): void {
 
   const result = clearCompletedLines(board);
   board = result.board;
+  bonusItemsCollected += result.collectedBonusItems;
   const clearedLines: ClearedLine[] = result.clearedLines;
 
   const cleared = clearedLines.length;
@@ -694,6 +715,14 @@ function readIceSetting(): boolean {
   }
 }
 
+function readBonusSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-bonus-items') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function readWindSetting(): boolean {
   try {
     return localStorage.getItem('vector-blocks-wind') !== 'false';
@@ -708,6 +737,7 @@ function updateStats(): void {
   levelElement.textContent = String(level).padStart(2, '0');
   linesElement.textContent = String(lines).padStart(2, '0');
   comboElement.textContent = String(combo).padStart(2, '0');
+  bonusItemsElement.textContent = String(bonusItemsCollected).padStart(2, '0');
   const elapsedMs = playedTimeMs + (
     !paused && !gameOver
       ? Math.max(0, performance.now() - playSegmentStartedAt)
@@ -769,11 +799,13 @@ function restart(): void {
   bag = [];
   upcoming = [];
   random = createSeededRandom(dailySeed);
+  bonusRandom = createSeededRandom(`${dailySeed}-bonus`);
   held = null;
   canHold = true;
   score = 0;
   lines = 0;
   combo = 0;
+  bonusItemsCollected = 0;
   piecesPlaced = 0;
   playedTimeMs = 0;
   playSegmentStartedAt = performance.now();
@@ -867,7 +899,7 @@ function drawBoard(): void {
     row.forEach((cell, x) => {
       if (!cell) return;
 
-      const type = isIceCell(cell) ? cell.type : cell;
+      const type = isIceCell(cell) || isBonusCell(cell) ? cell.type : cell;
       const px = x * CELL;
       const py = y * CELL;
       paintBlock(context, type, px, py, CELL);

@@ -7,8 +7,13 @@ export type Matrix = number[][];
 export type IceCell = {
   type: PieceType;
   remainingClears: number;
+  bonus?: true;
 };
-export type BoardCell = PieceType | IceCell | null;
+export type BonusCell = {
+  type: PieceType;
+  bonus: true;
+};
+export type BoardCell = PieceType | IceCell | BonusCell | null;
 export type Board = BoardCell[][];
 export type ClearParticle = {
   type: PieceType;
@@ -37,6 +42,7 @@ export const WIND_WARNING_MS = 2000;
 export const BOMB_SPAWN_CHANCE = 0.05;
 export const ICE_CELL_SPAWN_CHANCE = 0.12;
 export const ICE_CELL_DURABILITY = 2;
+export const BONUS_ITEM_SPAWN_CHANCE = 0.06;
 export const BOSS_LEVEL_INTERVAL = 5;
 
 export function crossesBossLevelMilestone(
@@ -55,19 +61,38 @@ export function shouldSpawnIceCell(randomValue: number): boolean {
   return randomValue >= 0 && randomValue < ICE_CELL_SPAWN_CHANCE;
 }
 
-export function createIceCell(type: PieceType): IceCell {
-  return { type, remainingClears: ICE_CELL_DURABILITY };
+export function createIceCell(type: PieceType, bonus = false): IceCell {
+  return {
+    type,
+    remainingClears: ICE_CELL_DURABILITY,
+    ...(bonus ? { bonus: true as const } : {}),
+  };
+}
+
+export function createBonusCell(type: PieceType): BonusCell {
+  return { type, bonus: true };
 }
 
 export function isIceCell(cell: BoardCell): cell is IceCell {
-  return typeof cell === 'object' && cell !== null;
+  return typeof cell === 'object' && cell !== null && 'remainingClears' in cell;
+}
+
+export function isBonusCell(
+  cell: BoardCell,
+): cell is (IceCell | BonusCell) & { bonus: true } {
+  return typeof cell === 'object' && cell !== null && cell.bonus === true;
+}
+
+export function shouldSpawnBonusItem(randomValue: number): boolean {
+  return randomValue >= 0 && randomValue < BONUS_ITEM_SPAWN_CHANCE;
 }
 
 export function clearCompletedLines(
   board: Board,
-): { board: Board; clearedLines: ClearedLine[] } {
+): { board: Board; clearedLines: ClearedLine[]; collectedBonusItems: number } {
   const clearedLines: ClearedLine[] = [];
   const remainingRows: Board[number][] = [];
+  let collectedBonusItems = 0;
 
   board.forEach((row, y) => {
     if (!row.every((cell) => cell !== null)) {
@@ -77,8 +102,13 @@ export function clearCompletedLines(
 
     clearedLines.push({
       y,
-      cells: row.map((cell) => isIceCell(cell) ? cell.type : cell as PieceType),
+      cells: row.map((cell) =>
+        isIceCell(cell) || isBonusCell(cell) ? cell.type : cell as PieceType,
+      ),
     });
+    collectedBonusItems += row.filter((cell) =>
+      isBonusCell(cell) && (!isIceCell(cell) || cell.remainingClears <= 1),
+    ).length;
 
     const crackedRow = row.map((cell) => {
       if (!isIceCell(cell)) return null;
@@ -98,6 +128,7 @@ export function clearCompletedLines(
       ...remainingRows,
     ],
     clearedLines,
+    collectedBonusItems,
   };
 }
 
