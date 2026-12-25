@@ -47,7 +47,7 @@ Status values: planned, done, changed, skipped.
 | Day | Idea | Status |
 | --- | --- | --- |
 | 15 | Event scheduler: one place that starts and stops random events, so mechanics plug in cleanly | done |
-| 16 | Bonus items hidden in some blocks, collected by clearing their line | planned |
+| 16 | Bonus items hidden in some blocks, collected by clearing their line | done |
 | 17 | Bonus item: slow motion for ten seconds | planned |
 | 18 | Bonus item: zap the bottom row | planned |
 | 19 | Penalty event: fog hides the next piece preview for a while | planned |
