@@ -27,6 +27,8 @@ import {
   RISING_ROW_INTERVAL_MS,
   raiseBoard,
   pushPiece,
+  getDropInterval,
+  SLOW_MOTION_DURATION_MS,
   SHAPESHIFT_INTERVAL_MS,
   WIND_INTERVAL_MS,
   WIND_WARNING_MS,
@@ -102,6 +104,7 @@ const levelElement = getElement<HTMLElement>('#level');
 const linesElement = getElement<HTMLElement>('#lines');
 const comboElement = getElement<HTMLElement>('#combo');
 const bonusItemsElement = getElement<HTMLElement>('#bonus-items');
+const slowMotionButton = getElement<HTMLButtonElement>('#slow-motion-button');
 const piecesPlacedElement = getElement<HTMLElement>('#pieces-placed');
 const playTimeElement = getElement<HTMLElement>('#play-time');
 const linesPerMinuteElement = getElement<HTMLElement>('#lines-per-minute');
@@ -119,6 +122,7 @@ const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const bonusItemsToggle = getElement<HTMLInputElement>('#bonus-items-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const windStatus = getElement<HTMLElement>('#wind-status');
+const slowMotionStatus = getElement<HTMLElement>('#slow-motion-status');
 const dailySeedElement = getElement<HTMLElement>('#daily-seed');
 
 // Canvas-Kontexte
@@ -148,6 +152,7 @@ let score = 0;
 let lines = 0;
 let combo = 0;
 let bonusItemsCollected = 0;
+let slowMotionUntil = 0;
 let piecesPlaced = 0;
 let playedTimeMs = 0;
 let playSegmentStartedAt = performance.now();
@@ -353,6 +358,8 @@ bonusItemsToggle.addEventListener('change', () => {
     // Storage can be unavailable in private browsing.
   }
 });
+
+slowMotionButton.addEventListener('click', activateSlowMotion);
 
 const windToggle = getElement<HTMLInputElement>('#wind-toggle');
 windToggle.checked = windEnabled;
@@ -738,6 +745,7 @@ function updateStats(): void {
   linesElement.textContent = String(lines).padStart(2, '0');
   comboElement.textContent = String(combo).padStart(2, '0');
   bonusItemsElement.textContent = String(bonusItemsCollected).padStart(2, '0');
+  slowMotionButton.disabled = bonusItemsCollected === 0 || paused || gameOver;
   const elapsedMs = playedTimeMs + (
     !paused && !gameOver
       ? Math.max(0, performance.now() - playSegmentStartedAt)
@@ -806,6 +814,7 @@ function restart(): void {
   lines = 0;
   combo = 0;
   bonusItemsCollected = 0;
+  slowMotionUntil = 0;
   piecesPlaced = 0;
   playedTimeMs = 0;
   playSegmentStartedAt = performance.now();
@@ -821,6 +830,7 @@ function restart(): void {
   eventScheduler.reset();
   windDirection = windRandom() < 0.5 ? -1 : 1;
   windStatus.hidden = true;
+  slowMotionStatus.hidden = true;
   active = createPiece(drawFromBag());
   updateGravityStatus();
 
@@ -830,6 +840,16 @@ function restart(): void {
   holdStatus.textContent = 'SAVE FOR LATER';
   lastDrop = performance.now();
 
+  updateStats();
+}
+
+function activateSlowMotion(): void {
+  if (bonusItemsCollected === 0 || paused || gameOver) return;
+
+  const now = performance.now();
+  const elapsedMs = playedTimeMs + Math.max(0, now - playSegmentStartedAt);
+  slowMotionUntil = Math.max(slowMotionUntil, elapsedMs) + SLOW_MOTION_DURATION_MS;
+  bonusItemsCollected -= 1;
   updateStats();
 }
 
@@ -1041,6 +1061,8 @@ function render(time: number): void {
   if (!paused && !gameOver) {
     const gravityDirection = getGravityDirection(gravityFlipped);
     const elapsedMs = playedTimeMs + Math.max(0, time - playSegmentStartedAt);
+    const slowMotionActive = elapsedMs < slowMotionUntil;
+    slowMotionStatus.hidden = !slowMotionActive;
 
     eventScheduler.update(elapsedMs);
 
@@ -1063,7 +1085,7 @@ function render(time: number): void {
       lastStatsUpdate = time;
     }
 
-    const interval = Math.max(90, 800 - (level - 1) * 65);
+    const interval = getDropInterval(level, slowMotionActive);
 
     if (!gameOver && time - lastDrop >= interval) {
       if (!move(0, gravityDirection) && !lockDelayEnabled) lockPiece();
@@ -1136,6 +1158,10 @@ function handleKey(event: KeyboardEvent): void {
     case 'shift':
       holdPiece();
       break;
+
+    case 'v':
+      activateSlowMotion();
+      break;
   }
 }
 
@@ -1148,6 +1174,7 @@ document.querySelector('[data-action="down"]')?.addEventListener('click', softDr
 document.querySelector('[data-action="rotate"]')?.addEventListener('click', rotateActive);
 document.querySelector('[data-action="drop"]')?.addEventListener('click', hardDrop);
 document.querySelector('[data-action="hold"]')?.addEventListener('click', holdPiece);
+document.querySelector('[data-action="slow-motion"]')?.addEventListener('click', activateSlowMotion);
 
 updateStats();
 fillUpcoming();

@@ -25,6 +25,8 @@ import {
   ICE_CELL_DURABILITY,
   ICE_CELL_SPAWN_CHANCE,
   BONUS_ITEM_SPAWN_CHANCE,
+  SLOW_MOTION_DURATION_MS,
+  getDropInterval,
   WIND_INTERVAL_MS,
   WIND_WARNING_MS,
   raiseBoard,
@@ -418,6 +420,16 @@ describe('createLineClearParticles', () => {
 
   it('returns no particles when no lines were cleared', () => {
     expect(createLineClearParticles([])).toEqual([]);
+  });
+});
+
+describe('slow motion', () => {
+  it('doubles the gravity interval for ten seconds without going below the normal floor', () => {
+    expect(SLOW_MOTION_DURATION_MS).toBe(10_000);
+    expect(getDropInterval(1)).toBe(800);
+    expect(getDropInterval(1, true)).toBe(1600);
+    expect(getDropInterval(20)).toBe(90);
+    expect(getDropInterval(20, true)).toBe(180);
   });
 });
 
