@@ -51,6 +51,7 @@
               <span class="stat-label">BONUS ITEMS</span>
               <strong id="bonus-items">00</strong>
             </div>
+            <button id="slow-motion-button" class="bonus-button" disabled>USE SLOW MOTION (V)</button>
             <div class="stat-card run-stats" role="group" aria-label="Run statistics">
               <div class="run-stat"><span class="stat-label">PLACED</span><strong id="pieces-placed">00</strong></div>
               <div class="run-stat"><span class="stat-label">TIME</span><strong id="play-time">00:00</strong></div>
@@ -64,7 +65,7 @@
           </aside>
 
           <div class="board-column">
-            <div class="board-topline"><span><i class="live-dot"></i> LIVE BOARD</span><span id="gravity-status" class="gravity-status" aria-live="polite" hidden>↑ GRAVITY</span><span id="wind-status" class="wind-status" aria-live="polite" hidden></span><span class="board-dimensions">10 × 20</span></div>
+            <div class="board-topline"><span><i class="live-dot"></i> LIVE BOARD</span><span id="gravity-status" class="gravity-status" aria-live="polite" hidden>↑ GRAVITY</span><span id="wind-status" class="wind-status" aria-live="polite" hidden></span><span id="slow-motion-status" class="slow-motion-status" aria-live="polite" hidden>SLOW MOTION</span><span class="board-dimensions">10 × 20</span></div>
             <div class="board-frame">
               <canvas id="game-canvas" width="300" height="600" aria-label="Tetris board. Use arrow keys to move and rotate pieces."></canvas>
               <div id="overlay" class="board-overlay" hidden>
@@ -92,6 +93,7 @@
               <div class="control-row"><span>ROTATE</span><kbd class="wide-key">↑ / X</kbd></div>
               <div class="control-row"><span>HARD DROP</span><kbd class="wide-key">SPACE</kbd></div>
               <div class="control-row"><span>HOLD</span><kbd>C</kbd></div>
+              <div class="control-row"><span>SLOW MOTION</span><kbd>V</kbd></div>
               <div class="control-row"><span>PAUSE</span><kbd>P</kbd></div>
             </div>
             <details class="settings-card">
@@ -167,6 +169,7 @@
           <button data-action="down" aria-label="Soft drop">↓</button>
           <button data-action="drop" aria-label="Hard drop">DROP</button>
           <button data-action="hold" aria-label="Hold piece">HOLD</button>
+          <button data-action="slow-motion" aria-label="Use slow motion">SLOW</button>
         </section>
 
         <footer class="page-footer"><span>BUILT FOR THE LOVE OF THE GAME.</span><button id="restart-button" class="text-button">RESTART RUN <span>↗</span></button><span>TAKE YOUR TIME. <span class="footer-accent">THEN DROP.</span></span></footer>
