@@ -64,6 +64,10 @@ h1 span { color: #b48aff; }
 .board-dimensions,.board-footer > span:last-child { color: #657087; }
 .gravity-status { color: #b48aff; }
 .wind-status { color: #6de0ff; }
+.slow-motion-status { color: #ffd166; }
+.bonus-button { width: 100%; margin-top: 5px; padding: 7px 4px; border: 1px solid rgba(255,209,102,.3); border-radius: 3px; background: #292319; color: #ffd166; font: 7px var(--mono); letter-spacing: .04em; cursor: pointer; }
+.bonus-button:disabled { opacity: .45; cursor: default; }
+.bonus-button:not(:disabled):hover { background: #3a301e; }
 .board-frame { position: relative; width: 300px; height: 600px; overflow: hidden; border: 1px solid rgba(158,176,207,.25); border-radius: 4px; background: #0c101a; box-shadow: 0 20px 70px #0006, 0 0 40px #9f78ff0a; }
 #game-canvas { display: block; width: 300px; height: 600px; }
 .board-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,9,15,.78); backdrop-filter: blur(5px); }

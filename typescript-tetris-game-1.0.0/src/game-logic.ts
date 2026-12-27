@@ -39,11 +39,17 @@ export const SHAPESHIFT_INTERVAL_MS = 1000;
 export const RISING_ROW_INTERVAL_MS = 30_000;
 export const WIND_INTERVAL_MS = 20_000;
 export const WIND_WARNING_MS = 2000;
+export const SLOW_MOTION_DURATION_MS = 10_000;
 export const BOMB_SPAWN_CHANCE = 0.05;
 export const ICE_CELL_SPAWN_CHANCE = 0.12;
 export const ICE_CELL_DURABILITY = 2;
 export const BONUS_ITEM_SPAWN_CHANCE = 0.06;
 export const BOSS_LEVEL_INTERVAL = 5;
+
+export function getDropInterval(level: number, slowMotion = false): number {
+  const interval = Math.max(90, 800 - (level - 1) * 65);
+  return slowMotion ? interval * 2 : interval;
+}
 
 export function crossesBossLevelMilestone(
   previousLevel: number,
