@@ -6,6 +6,7 @@ import {
   ROWS,
   SHAPES,
   clearBombArea,
+  clearBottomRow,
   createBoard,
   createPiece,
   createSeededRandom,
@@ -105,6 +106,7 @@ const linesElement = getElement<HTMLElement>('#lines');
 const comboElement = getElement<HTMLElement>('#combo');
 const bonusItemsElement = getElement<HTMLElement>('#bonus-items');
 const slowMotionButton = getElement<HTMLButtonElement>('#slow-motion-button');
+const bottomRowZapButton = getElement<HTMLButtonElement>('#bottom-row-zap-button');
 const piecesPlacedElement = getElement<HTMLElement>('#pieces-placed');
 const playTimeElement = getElement<HTMLElement>('#play-time');
 const linesPerMinuteElement = getElement<HTMLElement>('#lines-per-minute');
@@ -360,6 +362,7 @@ bonusItemsToggle.addEventListener('change', () => {
 });
 
 slowMotionButton.addEventListener('click', activateSlowMotion);
+bottomRowZapButton.addEventListener('click', activateBottomRowZap);
 
 const windToggle = getElement<HTMLInputElement>('#wind-toggle');
 windToggle.checked = windEnabled;
@@ -746,6 +749,7 @@ function updateStats(): void {
   comboElement.textContent = String(combo).padStart(2, '0');
   bonusItemsElement.textContent = String(bonusItemsCollected).padStart(2, '0');
   slowMotionButton.disabled = bonusItemsCollected === 0 || paused || gameOver;
+  bottomRowZapButton.disabled = bonusItemsCollected === 0 || paused || gameOver;
   const elapsedMs = playedTimeMs + (
     !paused && !gameOver
       ? Math.max(0, performance.now() - playSegmentStartedAt)
@@ -849,6 +853,14 @@ function activateSlowMotion(): void {
   const now = performance.now();
   const elapsedMs = playedTimeMs + Math.max(0, now - playSegmentStartedAt);
   slowMotionUntil = Math.max(slowMotionUntil, elapsedMs) + SLOW_MOTION_DURATION_MS;
+  bonusItemsCollected -= 1;
+  updateStats();
+}
+
+function activateBottomRowZap(): void {
+  if (bonusItemsCollected === 0 || paused || gameOver) return;
+
+  if (clearBottomRow(board) > 0) playSound('clear');
   bonusItemsCollected -= 1;
   updateStats();
 }
@@ -1162,6 +1174,10 @@ function handleKey(event: KeyboardEvent): void {
     case 'v':
       activateSlowMotion();
       break;
+
+    case 'z':
+      activateBottomRowZap();
+      break;
   }
 }
 
@@ -1175,6 +1191,7 @@ document.querySelector('[data-action="rotate"]')?.addEventListener('click', rota
 document.querySelector('[data-action="drop"]')?.addEventListener('click', hardDrop);
 document.querySelector('[data-action="hold"]')?.addEventListener('click', holdPiece);
 document.querySelector('[data-action="slow-motion"]')?.addEventListener('click', activateSlowMotion);
+document.querySelector('[data-action="bottom-row-zap"]')?.addEventListener('click', activateBottomRowZap);
 
 updateStats();
 fillUpcoming();
