@@ -333,6 +333,13 @@ export function clearBombArea(
   return cleared;
 }
 
+export function clearBottomRow(board: Board): number {
+  const bottomRow = board[ROWS - 1];
+  const cleared = bottomRow.filter((cell) => cell !== null).length;
+  board[ROWS - 1] = Array<BoardCell>(COLUMNS).fill(null);
+  return cleared;
+}
+
 export function rotate(matrix: Matrix): Matrix {
   return matrix[0].map((_, column) =>
     matrix.map((row) => row[column]).reverse(),

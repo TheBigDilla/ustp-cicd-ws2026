@@ -14,6 +14,7 @@ import {
   createSeededRandom,
   clearCompletedLines,
   clearBombArea,
+  clearBottomRow,
   createLineClearParticles,
   getComboBonus,
   getNextCombo,
@@ -381,6 +382,23 @@ describe('bomb pieces', () => {
     expect(board[0][0]).toBeNull();
     expect(board[0][1]).toBeNull();
     expect(board[1][0]).toBeNull();
+  });
+});
+
+describe('bottom-row zap', () => {
+  it('clears occupied cells in the bottom row without changing other rows', () => {
+    const board = createBoard();
+    board[ROWS - 1][0] = 'T';
+    board[ROWS - 1][1] = createIceCell('I');
+    board[ROWS - 2][0] = 'J';
+
+    expect(clearBottomRow(board)).toBe(2);
+    expect(board[ROWS - 1].every((cell) => cell === null)).toBe(true);
+    expect(board[ROWS - 2][0]).toBe('J');
+  });
+
+  it('returns zero when the bottom row is already empty', () => {
+    expect(clearBottomRow(createBoard())).toBe(0);
   });
 });
 
