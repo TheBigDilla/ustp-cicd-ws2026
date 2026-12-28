@@ -32,19 +32,16 @@ You receive an issue titled "Day X/30". Implement exactly one small, self-contai
 
 ## The twist
 
-The game should become a little more surprising every day. The basic idea is a classic Tetris that gains new rules and mechanics day by day, so that on day 30 it feels clearly different from day 1.
+Days 1 to 18 turned a classic Tetris into a falling-block game full of special pieces, events and bonus items. From day 19 on, the game becomes **The Wanderer**, a game that only loosely reminds of Tetris:
 
-Ideas that fit:
+- A small character, the wanderer, walks across the stack on its own.
+- The player cannot control the wanderer directly. The falling pieces are the only tool: they build paths, stairs and bridges.
+- The goal is to guide the wanderer to an exit door. Clearing lines is no longer the goal, it is a tool to open paths.
+- Existing mechanics should get a new meaning in this world instead of being removed. Bonus items become gems, wind pushes the wanderer, the gravity flip lifts it.
 
-- Changing gravity or play direction
-- Special pieces such as bombs, boss pieces or pieces that change shape
-- Power-ups and debuffs
-- A daily random seed for fair score comparisons
-- Visual and sound effects that match the idea of the day
-- A chaos mode with random events
-- Rules that react to the score or the level
+Follow the days 19 to 30 in `ROADMAP.md`. The ideas there are a guide and not an obligation. If you have a better idea that fits the Wanderer, build it and update the roadmap.
 
-Do not simply work through this list in order. Use your own creativity. The ideas in `ROADMAP.md` are suggestions and not obligations. If you have a better idea, build it and update the roadmap.
+The wanderer game is a mode. Classic mode must keep working as it does today, so the presentation can show the whole journey. Put the wanderer rules (walking, falling, reaching the door, lives) into `wanderer.ts` or other new modules with tests, not into `main.ts`.
 
 The game must stay playable at all times. A new mechanic must never break the basic game and should be switchable on and off in the menu or settings where this makes sense.
 
