@@ -4,7 +4,7 @@ This roadmap guides the 30 days of daily development for Vector Blocks. It is a 
 
 ## Vision
 
-A block puzzle that starts with familiar falling-block gameplay and gradually becomes its own game. Players travel through distinct worlds with themed blocks, unexpected events and new ways to compete. Every step of the way is documented.
+A block puzzle that starts with familiar falling-block gameplay and gradually becomes its own game. Days 1 to 18 built a rich falling-block game. From day 19 on, Vector Blocks turns into **The Wanderer**: a small character walks across the stack on its own, and the player builds paths, stairs and bridges with the falling pieces to guide it to the exit. Clearing lines is no longer the goal but a tool. Classic mode stays available, so the presentation can show the whole journey from a familiar game to a new one. Every step of the way is documented.
 
 ## Rules for every day
 
@@ -50,27 +50,32 @@ Status values: planned, done, changed, skipped.
 | 16 | Bonus items hidden in some blocks, collected by clearing their line | done |
 | 17 | Bonus item: slow motion for ten seconds | done |
 | 18 | Bonus item: zap the bottom row | done |
-| 19 | Penalty event: fog hides the next piece preview for a while | planned |
-| 20 | Penalty event: mirrored controls for a short time, with a warning | planned |
-| 21 | World progression: level ranges get their own names, backgrounds and block palettes | planned |
 
-### Week 4: Polish and presentation
+
+### Week 4: The Wanderer
+
+On 2026-12-28 the plan for days 19 to 30 was changed. The game turns into **The Wanderer** (see the vision above). The old ideas for these days moved to the parking lot.
 
 | Day | Idea | Status |
 | --- | --- | --- |
-| 22 | Add the first world-themed block with a distinct, tested gameplay effect | planned |
-| 23 | Game modes: Classic, Chaos and Zen, chosen from a menu | planned |
-| 24 | Separate best scores for every mode | planned |
-| 25 | Local 1v1: two players use separate boards on one device; the first to top out loses | planned |
-| 26 | Replay: record the inputs of the last game and play them back | planned |
-| 27 | Share a seed code so friends can play the same game | planned |
-| 28 | Accessibility: color vision friendly palette and reduced motion option | planned |
-| 29 | Touch controls for phones and tablets | planned |
-| 30 | Demo mode where the computer plays by itself for the presentation, plus final polish | planned |
+| 19 | Wanderer mode: a switch in the settings and a small character that stands on the stack and walks one cell at a time. It walks forward, steps up one cell, falls down when there is no ground and turns around at walls. The walking rules live in a new tested module `wanderer.ts` | planned |
+| 20 | Exit door: a door appears at a seeded position on the edge of the board. When the wanderer reaches it, the stage is cleared with a short celebration and a new door appears | planned |
+| 21 | Danger and lives: the wanderer has three hearts. It loses one when a piece locks on top of it or when it falls more than three cells. Zero hearts ends the game | planned |
+| 22 | Stages: a stage counter, each stage places the door higher or farther away, and the score now comes mainly from cleared stages instead of lines | planned |
+| 23 | Gems: bonus items from day 16 become gems that the wanderer collects by walking over them | planned |
+| 24 | Line clears as a tool: clearing a line under the wanderer lets it fall, so lines open paths, and the wanderer reacts with a short jump of surprise | planned |
+| 25 | The world pushes back: wind from day 13 pushes the wanderer one cell, and the gravity flip from day 8 makes it float one row up | planned |
+| 26 | Crawler: a small enemy walks on the stack. Touching it costs a heart. Dropping a piece on it removes it | planned |
+| 27 | Ladder piece: a rare vertical piece that the wanderer can climb up | planned |
+| 28 | Personality: the wanderer shows short thought bubbles when it falls, finds a gem or sees the door, and a first-time intro explains the goal | planned |
+| 29 | Title screen: choose between Classic and Wanderer, with a separate best score for each mode | planned |
+| 30 | Demo mode for the presentation: the computer places pieces and guides the wanderer by itself, plus final polish | planned |
 
 ## Ideas parking lot
 
 Add ideas here when you think of something good but have no day for it yet.
+
+- Moved from the old plan on 2026-12-28: fog that hides the next piece, mirrored controls, world progression with themed blocks, Chaos and Zen modes, local 1v1, replays, sharing a seed code, an accessibility palette and touch controls
 
 - Online multiplayer: consider only after the local 1v1 works; it needs a networking design and should not block the single-player game
 - Weekly challenge with a fixed seed
