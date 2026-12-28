@@ -44,6 +44,11 @@ import {
 } from './game-logic';
 import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
+import {
+  createWanderer,
+  stepWanderer,
+  WANDERER_STEP_INTERVAL_MS,
+} from './wanderer';
 
 
 import type { Board, ClearParticle, ClearedLine, Piece, PieceType } from './game-logic';
@@ -122,6 +127,7 @@ const bossToggle = getElement<HTMLInputElement>('#boss-toggle');
 const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const bonusItemsToggle = getElement<HTMLInputElement>('#bonus-items-toggle');
+const wandererToggle = getElement<HTMLInputElement>('#wanderer-toggle');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const windStatus = getElement<HTMLElement>('#wind-status');
 const slowMotionStatus = getElement<HTMLElement>('#slow-motion-status');
@@ -174,6 +180,9 @@ let lockDelayEnabled = readLockDelaySetting();
 let gravityFlipEnabled = readGravityFlipSetting();
 let shapeshifterEnabled = readShapeshifterSetting();
 let risingRowsEnabled = readRisingRowsSetting();
+let wandererEnabled = readWandererSetting();
+let wanderer = createWanderer();
+let lastWandererStep = performance.now();
 let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
 let gravityFlipPending = false;
@@ -378,6 +387,19 @@ windToggle.addEventListener('change', () => {
 
   try {
     localStorage.setItem('vector-blocks-wind', String(windEnabled));
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+});
+
+wandererToggle.checked = wandererEnabled;
+wandererToggle.addEventListener('change', () => {
+  wandererEnabled = wandererToggle.checked;
+  wanderer = createWanderer();
+  lastWandererStep = performance.now();
+
+  try {
+    localStorage.setItem('vector-blocks-wanderer', String(wandererEnabled));
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -741,6 +763,14 @@ function readWindSetting(): boolean {
   }
 }
 
+function readWandererSetting(): boolean {
+  try {
+    return localStorage.getItem('vector-blocks-wanderer') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
@@ -826,6 +856,8 @@ function restart(): void {
   level = 1;
   paused = false;
   gameOver = false;
+  wanderer = createWanderer();
+  lastWandererStep = performance.now();
   lockStartedAt = null;
   shapeShiftStartedAt = performance.now();
   lineClearEffect = null;
@@ -979,6 +1011,22 @@ function drawBoard(): void {
       })
     );
   }
+
+  if (wandererEnabled) drawWanderer();
+}
+
+function drawWanderer(): void {
+  const x = wanderer.x * CELL;
+  const y = wanderer.y * CELL;
+  const facingX = wanderer.direction === 1 ? 18 : 8;
+
+  context.fillStyle = '#ffd166';
+  context.beginPath();
+  context.arc(x + 15, y + 9, 6, 0, Math.PI * 2);
+  context.fill();
+  context.fillRect(x + 9, y + 15, 12, 12);
+  context.fillStyle = '#0c101a';
+  context.fillRect(x + facingX, y + 7, 2, 2);
 }
 
 function drawLineClearEffect(time: number): void {
@@ -1077,6 +1125,14 @@ function render(time: number): void {
     slowMotionStatus.hidden = !slowMotionActive;
 
     eventScheduler.update(elapsedMs);
+
+    if (
+      wandererEnabled &&
+      time - lastWandererStep >= WANDERER_STEP_INTERVAL_MS
+    ) {
+      wanderer = stepWanderer(wanderer, board);
+      lastWandererStep = time;
+    }
 
     if (
       !gameOver &&
