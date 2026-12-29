@@ -7,10 +7,32 @@ export type Wanderer = {
   direction: -1 | 1;
 };
 
+export type ExitDoor = {
+  x: number;
+  y: number;
+};
+
 export const WANDERER_STEP_INTERVAL_MS = 350;
 
 export function createWanderer(): Wanderer {
   return { x: 0, y: ROWS - 1, direction: 1 };
+}
+
+export function createExitDoor(
+  random: () => number,
+  avoid?: Pick<Wanderer, 'x' | 'y'>,
+): ExitDoor {
+  const door = { x: random() < 0.5 ? 0 : COLUMNS - 1, y: ROWS - 1 };
+
+  if (avoid?.x === door.x && avoid.y === door.y) {
+    door.x = door.x === 0 ? COLUMNS - 1 : 0;
+  }
+
+  return door;
+}
+
+export function hasReachedExit(wanderer: Wanderer, door: ExitDoor): boolean {
+  return wanderer.x === door.x && wanderer.y === door.y;
 }
 
 export function stepWanderer(wanderer: Wanderer, board: Board): Wanderer {

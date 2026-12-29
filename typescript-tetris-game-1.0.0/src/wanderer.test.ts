@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createBoard, ROWS } from './game-logic';
-import { createWanderer, stepWanderer } from './wanderer';
+import { COLUMNS, createBoard, ROWS } from './game-logic';
+import {
+  createExitDoor,
+  createWanderer,
+  hasReachedExit,
+  stepWanderer,
+} from './wanderer';
 
 describe('wanderer movement', () => {
   it('starts on the floor and walks forward one cell', () => {
@@ -23,6 +28,32 @@ describe('wanderer movement', () => {
       x: 1,
       y: ROWS - 2,
       direction: 1,
+    });
+  });
+
+  describe('wanderer exit door', () => {
+    it('places a seeded door at either bottom edge', () => {
+      expect(createExitDoor(() => 0)).toEqual({ x: 0, y: ROWS - 1 });
+      expect(createExitDoor(() => 0.5)).toEqual({
+        x: COLUMNS - 1,
+        y: ROWS - 1,
+      });
+    });
+
+    it('avoids placing a new door under the wanderer', () => {
+      expect(createExitDoor(() => 0, { x: 0, y: ROWS - 1 })).toEqual({
+        x: COLUMNS - 1,
+        y: ROWS - 1,
+      });
+    });
+
+    it('detects when the wanderer reaches the door', () => {
+      const door = { x: COLUMNS - 1, y: ROWS - 1 };
+
+      expect(hasReachedExit({ x: COLUMNS - 1, y: ROWS - 1, direction: 1 }, door))
+        .toBe(true);
+      expect(hasReachedExit({ x: COLUMNS - 2, y: ROWS - 1, direction: 1 }, door))
+        .toBe(false);
     });
   });
 

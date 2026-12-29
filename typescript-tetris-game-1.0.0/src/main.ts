@@ -45,7 +45,9 @@ import {
 import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
 import {
+  createExitDoor,
   createWanderer,
+  hasReachedExit,
   stepWanderer,
   WANDERER_STEP_INTERVAL_MS,
 } from './wanderer';
@@ -183,6 +185,9 @@ let risingRowsEnabled = readRisingRowsSetting();
 let wandererEnabled = readWandererSetting();
 let wanderer = createWanderer();
 let lastWandererStep = performance.now();
+let exitRandom = createSeededRandom(`${dailySeed}-exit`);
+let exitDoor = createExitDoor(exitRandom, wanderer);
+let stageCelebrationUntil = 0;
 let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
 let gravityFlipPending = false;
@@ -397,6 +402,9 @@ wandererToggle.addEventListener('change', () => {
   wandererEnabled = wandererToggle.checked;
   wanderer = createWanderer();
   lastWandererStep = performance.now();
+  exitRandom = createSeededRandom(`${dailySeed}-exit`);
+  exitDoor = createExitDoor(exitRandom, wanderer);
+  stageCelebrationUntil = 0;
 
   try {
     localStorage.setItem('vector-blocks-wanderer', String(wandererEnabled));
@@ -858,6 +866,9 @@ function restart(): void {
   gameOver = false;
   wanderer = createWanderer();
   lastWandererStep = performance.now();
+  exitRandom = createSeededRandom(`${dailySeed}-exit`);
+  exitDoor = createExitDoor(exitRandom, wanderer);
+  stageCelebrationUntil = 0;
   lockStartedAt = null;
   shapeShiftStartedAt = performance.now();
   lineClearEffect = null;
@@ -936,7 +947,7 @@ function paintBlock(
   );
 }
 
-function drawBoard(): void {
+function drawBoard(time: number): void {
   context.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
 
   context.fillStyle = '#0c101a';
@@ -1012,7 +1023,44 @@ function drawBoard(): void {
     );
   }
 
-  if (wandererEnabled) drawWanderer();
+  if (wandererEnabled) {
+    drawExitDoor();
+    drawWanderer();
+
+    if (time < stageCelebrationUntil) {
+      context.fillStyle = 'rgba(12, 16, 26, 0.82)';
+      context.fillRect(
+        30,
+        gameCanvas.height / 2 - 24,
+        gameCanvas.width - 60,
+        48
+      );
+      context.fillStyle = '#ffd166';
+      context.font = 'bold 18px sans-serif';
+      context.textAlign = 'center';
+      context.fillText(
+        'STAGE CLEARED!',
+        gameCanvas.width / 2,
+        gameCanvas.height / 2 + 6
+      );
+      context.textAlign = 'start';
+    }
+  }
+}
+
+function drawExitDoor(): void {
+  const x = exitDoor.x * CELL;
+  const y = exitDoor.y * CELL;
+
+  context.fillStyle = '#7a4d25';
+  context.fillRect(x + 6, y + 3, CELL - 12, CELL - 3);
+  context.strokeStyle = '#ffd166';
+  context.lineWidth = 2;
+  context.strokeRect(x + 6, y + 3, CELL - 12, CELL - 3);
+  context.fillStyle = '#ffd166';
+  context.beginPath();
+  context.arc(x + CELL - 11, y + 17, 1.5, 0, Math.PI * 2);
+  context.fill();
 }
 
 function drawWanderer(): void {
@@ -1132,6 +1180,11 @@ function render(time: number): void {
     ) {
       wanderer = stepWanderer(wanderer, board);
       lastWandererStep = time;
+
+      if (hasReachedExit(wanderer, exitDoor)) {
+        exitDoor = createExitDoor(exitRandom, wanderer);
+        stageCelebrationUntil = time + 1200;
+      }
     }
 
     if (
@@ -1171,7 +1224,7 @@ function render(time: number): void {
     }
   }
 
-  drawBoard();
+  drawBoard(time);
   drawLineClearEffect(time);
   drawPreview(holdContext, [held], 1);
   drawPreview(nextContext, upcoming.slice(0, 5), 5);
