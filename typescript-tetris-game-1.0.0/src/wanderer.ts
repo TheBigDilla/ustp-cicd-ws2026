@@ -1,5 +1,5 @@
 import { COLUMNS, ROWS } from './game-logic';
-import type { Board } from './game-logic';
+import type { Board, Piece } from './game-logic';
 
 export type Wanderer = {
   x: number;
@@ -12,7 +12,29 @@ export type ExitDoor = {
   y: number;
 };
 
+export type WandererHealth = {
+  lives: number;
+  fallDistance: number;
+  fallDamageApplied: boolean;
+};
+
+export type WandererStep = {
+  wanderer: Wanderer;
+  health: WandererHealth;
+  lostLife: boolean;
+};
+
 export const WANDERER_STEP_INTERVAL_MS = 350;
+export const WANDERER_MAX_LIVES = 3;
+export const WANDERER_SAFE_FALL_CELLS = 3;
+
+export function createWandererHealth(): WandererHealth {
+  return {
+    lives: WANDERER_MAX_LIVES,
+    fallDistance: 0,
+    fallDamageApplied: false,
+  };
+}
 
 export function createWanderer(): Wanderer {
   return { x: 0, y: ROWS - 1, direction: 1 };
@@ -55,4 +77,49 @@ export function stepWanderer(wanderer: Wanderer, board: Board): Wanderer {
   }
 
   return { ...wanderer, x: nextX };
+}
+
+export function advanceWanderer(
+  wanderer: Wanderer,
+  board: Board,
+  health: WandererHealth,
+): WandererStep {
+  const nextWanderer = stepWanderer(wanderer, board);
+
+  if (nextWanderer.y <= wanderer.y) {
+    return {
+      wanderer: nextWanderer,
+      health: { ...health, fallDistance: 0, fallDamageApplied: false },
+      lostLife: false,
+    };
+  }
+
+  const fallDistance = health.fallDistance + nextWanderer.y - wanderer.y;
+  const lostLife = fallDistance > WANDERER_SAFE_FALL_CELLS
+    && !health.fallDamageApplied;
+
+  return {
+    wanderer: nextWanderer,
+    health: {
+      ...health,
+      lives: lostLife ? Math.max(0, health.lives - 1) : health.lives,
+      fallDistance,
+      fallDamageApplied: health.fallDamageApplied || lostLife,
+    },
+    lostLife,
+  };
+}
+
+export function pieceOverlapsWanderer(
+  piece: Pick<Piece, 'x' | 'y' | 'matrix'>,
+  wanderer: Wanderer,
+): boolean {
+  const pieceX = wanderer.x - piece.x;
+  const pieceY = wanderer.y - piece.y;
+
+  return Boolean(piece.matrix[pieceY]?.[pieceX]);
+}
+
+export function damageWanderer(health: WandererHealth): WandererHealth {
+  return { ...health, lives: Math.max(0, health.lives - 1) };
 }

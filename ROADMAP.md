@@ -60,7 +60,7 @@ On 2026-12-28 the plan for days 19 to 30 was changed. The game turns into **The 
 | --- | --- | --- |
 | 19 | Wanderer mode: a switch in the settings and a small character that stands on the stack and walks one cell at a time. It walks forward, steps up one cell, falls down when there is no ground and turns around at walls. The walking rules live in a new tested module `wanderer.ts` | done |
 | 20 | Exit door: a door appears at a seeded position on the edge of the board. When the wanderer reaches it, the stage is cleared with a short celebration and a new door appears | done |
-| 21 | Danger and lives: the wanderer has three hearts. It loses one when a piece locks on top of it or when it falls more than three cells. Zero hearts ends the game | planned |
+| 21 | Danger and lives: the wanderer has three hearts. It loses one when a piece locks on top of it or when it falls more than three cells. Zero hearts ends the game | done |
 | 22 | Stages: a stage counter, each stage places the door higher or farther away, and the score now comes mainly from cleared stages instead of lines | planned |
 | 23 | Gems: bonus items from day 16 become gems that the wanderer collects by walking over them | planned |
 | 24 | Line clears as a tool: clearing a line under the wanderer lets it fall, so lines open paths, and the wanderer reacts with a short jump of surprise | planned |

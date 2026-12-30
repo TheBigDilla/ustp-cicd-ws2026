@@ -45,10 +45,14 @@ import {
 import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
 import {
+  advanceWanderer,
   createExitDoor,
   createWanderer,
+  createWandererHealth,
+  damageWanderer,
   hasReachedExit,
-  stepWanderer,
+  pieceOverlapsWanderer,
+  WANDERER_MAX_LIVES,
   WANDERER_STEP_INTERVAL_MS,
 } from './wanderer';
 
@@ -130,6 +134,7 @@ const risingRowsToggle = getElement<HTMLInputElement>('#rising-rows-toggle');
 const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const bonusItemsToggle = getElement<HTMLInputElement>('#bonus-items-toggle');
 const wandererToggle = getElement<HTMLInputElement>('#wanderer-toggle');
+const wandererLivesStatus = getElement<HTMLElement>('#wanderer-lives');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const windStatus = getElement<HTMLElement>('#wind-status');
 const slowMotionStatus = getElement<HTMLElement>('#slow-motion-status');
@@ -184,6 +189,7 @@ let shapeshifterEnabled = readShapeshifterSetting();
 let risingRowsEnabled = readRisingRowsSetting();
 let wandererEnabled = readWandererSetting();
 let wanderer = createWanderer();
+let wandererHealth = createWandererHealth();
 let lastWandererStep = performance.now();
 let exitRandom = createSeededRandom(`${dailySeed}-exit`);
 let exitDoor = createExitDoor(exitRandom, wanderer);
@@ -398,13 +404,16 @@ windToggle.addEventListener('change', () => {
 });
 
 wandererToggle.checked = wandererEnabled;
+updateWandererLives();
 wandererToggle.addEventListener('change', () => {
   wandererEnabled = wandererToggle.checked;
   wanderer = createWanderer();
+  wandererHealth = createWandererHealth();
   lastWandererStep = performance.now();
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
   exitDoor = createExitDoor(exitRandom, wanderer);
   stageCelebrationUntil = 0;
+  updateWandererLives();
 
   try {
     localStorage.setItem('vector-blocks-wanderer', String(wandererEnabled));
@@ -583,6 +592,13 @@ function hardDrop(): void {
 function lockPiece(): void {
   playSound('lock');
   piecesPlaced += 1;
+  let wandererLostAllLives = false;
+
+  if (wandererEnabled && pieceOverlapsWanderer(active, wanderer)) {
+    wandererHealth = damageWanderer(wandererHealth);
+    updateWandererLives();
+    wandererLostAllLives = wandererHealth.lives === 0;
+  }
 
   if (active.type === 'B') {
     if (clearBombArea(board, active.x, active.y) > 0) playSound('clear');
@@ -641,7 +657,8 @@ function lockPiece(): void {
   }
 
   updateStats();
-  spawnNext();
+  if (wandererLostAllLives) finishGame();
+  else spawnNext();
 }
 
 function finishGame(): void {
@@ -655,13 +672,23 @@ function finishGame(): void {
     // Storage can be unavailable in private browsing.
   }
 
-  showOverlay(
-    'RUN COMPLETE',
-    'That was a good one.',
-    'Every great run starts with another.',
-    'PLAY AGAIN',
-    restart
-  );
+  if (wandererEnabled && wandererHealth.lives === 0) {
+    showOverlay(
+      'WANDERER LOST',
+      'The path was too dangerous.',
+      'Every great journey can start again.',
+      'TRY AGAIN',
+      restart
+    );
+  } else {
+    showOverlay(
+      'RUN COMPLETE',
+      'That was a good one.',
+      'Every great run starts with another.',
+      'PLAY AGAIN',
+      restart
+    );
+  }
 
   updateStats();
 }
@@ -865,6 +892,8 @@ function restart(): void {
   paused = false;
   gameOver = false;
   wanderer = createWanderer();
+  wandererHealth = createWandererHealth();
+  updateWandererLives();
   lastWandererStep = performance.now();
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
   exitDoor = createExitDoor(exitRandom, wanderer);
@@ -1077,6 +1106,16 @@ function drawWanderer(): void {
   context.fillRect(x + facingX, y + 7, 2, 2);
 }
 
+function updateWandererLives(): void {
+  wandererLivesStatus.hidden = !wandererEnabled;
+  wandererLivesStatus.textContent = '♥'.repeat(wandererHealth.lives)
+    + '♡'.repeat(WANDERER_MAX_LIVES - wandererHealth.lives);
+  wandererLivesStatus.setAttribute(
+    'aria-label',
+    `${wandererHealth.lives} Wanderer lives`
+  );
+}
+
 function drawLineClearEffect(time: number): void {
   if (!lineClearEffect) return;
 
@@ -1178,10 +1217,15 @@ function render(time: number): void {
       wandererEnabled &&
       time - lastWandererStep >= WANDERER_STEP_INTERVAL_MS
     ) {
-      wanderer = stepWanderer(wanderer, board);
+      const step = advanceWanderer(wanderer, board, wandererHealth);
+      wanderer = step.wanderer;
+      wandererHealth = step.health;
       lastWandererStep = time;
 
-      if (hasReachedExit(wanderer, exitDoor)) {
+      if (step.lostLife) updateWandererLives();
+      if (wandererHealth.lives === 0) finishGame();
+
+      if (!gameOver && hasReachedExit(wanderer, exitDoor)) {
         exitDoor = createExitDoor(exitRandom, wanderer);
         stageCelebrationUntil = time + 1200;
       }

@@ -65,6 +65,7 @@ h1 span { color: #b48aff; }
 .gravity-status { color: #b48aff; }
 .wind-status { color: #6de0ff; }
 .slow-motion-status { color: #ffd166; }
+.wanderer-lives { color: #ff6b85; letter-spacing: .12em; }
 .bonus-button { width: 100%; margin-top: 5px; padding: 7px 4px; border: 1px solid rgba(255,209,102,.3); border-radius: 3px; background: #292319; color: #ffd166; font: 7px var(--mono); letter-spacing: .04em; cursor: pointer; }
 .bonus-button:disabled { opacity: .45; cursor: default; }
 .bonus-button:not(:disabled):hover { background: #3a301e; }
