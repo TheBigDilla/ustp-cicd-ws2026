@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { COLUMNS, createBoard, ROWS } from './game-logic';
 import {
+  advanceWanderer,
   createExitDoor,
+  createWandererHealth,
   createWanderer,
+  damageWanderer,
   hasReachedExit,
+  pieceOverlapsWanderer,
   stepWanderer,
+  type Wanderer,
+  type WandererStep,
+  WANDERER_MAX_LIVES,
+  WANDERER_SAFE_FALL_CELLS,
 } from './wanderer';
 
 describe('wanderer movement', () => {
@@ -65,6 +73,77 @@ describe('wanderer movement', () => {
       x: 3,
       y: 5,
       direction: 1,
+    });
+  });
+
+  describe('wanderer danger and lives', () => {
+    it('starts with three lives', () => {
+      expect(createWandererHealth()).toEqual({
+        lives: WANDERER_MAX_LIVES,
+        fallDistance: 0,
+        fallDamageApplied: false,
+      });
+    });
+
+    it('loses one life after falling more than three cells, only once per fall', () => {
+      const board = createBoard();
+      let wanderer: Wanderer = { x: 3, y: 2, direction: 1 };
+      let health = createWandererHealth();
+      let result: WandererStep = { wanderer, health, lostLife: false };
+
+      for (let distance = 0; distance <= WANDERER_SAFE_FALL_CELLS; distance++) {
+        result = advanceWanderer(wanderer, board, health);
+        wanderer = result.wanderer;
+        health = result.health;
+      }
+
+      expect(result.lostLife).toBe(true);
+      expect(health.lives).toBe(WANDERER_MAX_LIVES - 1);
+
+      result = advanceWanderer(wanderer, board, health);
+      expect(result.lostLife).toBe(false);
+      expect(result.health.lives).toBe(WANDERER_MAX_LIVES - 1);
+    });
+
+    it('does not lose a life on a safe fall and resets the fall when grounded', () => {
+      const board = createBoard();
+      board[ROWS - 1][3] = 'T';
+      let wanderer: Wanderer = { x: 3, y: ROWS - 3, direction: 1 };
+      let health = createWandererHealth();
+
+      for (let distance = 0; distance < WANDERER_SAFE_FALL_CELLS; distance++) {
+        const result = advanceWanderer(wanderer, board, health);
+        wanderer = result.wanderer;
+        health = result.health;
+        expect(result.lostLife).toBe(false);
+      }
+
+      const step = advanceWanderer(wanderer, board, health);
+      const grounded = advanceWanderer(step.wanderer, board, step.health);
+      expect(grounded.health.lives).toBe(WANDERER_MAX_LIVES);
+      expect(grounded.health.fallDistance).toBe(0);
+    });
+
+    it('detects a piece locking in the Wanderer cell', () => {
+      const piece = { x: 2, y: 3, matrix: [[1, 1], [1, 0]] };
+
+      expect(pieceOverlapsWanderer(piece, { x: 3, y: 3, direction: 1 })).toBe(true);
+      expect(pieceOverlapsWanderer(piece, { x: 4, y: 4, direction: 1 })).toBe(false);
+    });
+
+    it('removes one life for a piece impact without going below zero', () => {
+      expect(damageWanderer(createWandererHealth()).lives).toBe(2);
+      expect(damageWanderer({ ...createWandererHealth(), lives: 0 }).lives).toBe(0);
+    });
+
+    it('does not take lives below zero when a dangerous fall occurs at zero lives', () => {
+      const result = advanceWanderer(
+        { x: 3, y: 4, direction: 1 },
+        createBoard(),
+        { lives: 0, fallDistance: WANDERER_SAFE_FALL_CELLS, fallDamageApplied: false },
+      );
+
+      expect(result.health.lives).toBe(0);
     });
   });
 
