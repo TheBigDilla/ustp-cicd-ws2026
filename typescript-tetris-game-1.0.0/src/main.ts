@@ -50,6 +50,7 @@ import {
   createWanderer,
   createWandererHealth,
   damageWanderer,
+  getWandererStageReward,
   hasReachedExit,
   pieceOverlapsWanderer,
   WANDERER_MAX_LIVES,
@@ -135,6 +136,7 @@ const iceToggle = getElement<HTMLInputElement>('#ice-toggle');
 const bonusItemsToggle = getElement<HTMLInputElement>('#bonus-items-toggle');
 const wandererToggle = getElement<HTMLInputElement>('#wanderer-toggle');
 const wandererLivesStatus = getElement<HTMLElement>('#wanderer-lives');
+const wandererStageStatus = getElement<HTMLElement>('#wanderer-stage');
 const gravityStatus = getElement<HTMLElement>('#gravity-status');
 const windStatus = getElement<HTMLElement>('#wind-status');
 const slowMotionStatus = getElement<HTMLElement>('#slow-motion-status');
@@ -192,7 +194,8 @@ let wanderer = createWanderer();
 let wandererHealth = createWandererHealth();
 let lastWandererStep = performance.now();
 let exitRandom = createSeededRandom(`${dailySeed}-exit`);
-let exitDoor = createExitDoor(exitRandom, wanderer);
+let wandererStage = 1;
+let exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
 let stageCelebrationUntil = 0;
 let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
@@ -409,11 +412,13 @@ wandererToggle.addEventListener('change', () => {
   wandererEnabled = wandererToggle.checked;
   wanderer = createWanderer();
   wandererHealth = createWandererHealth();
+  wandererStage = 1;
   lastWandererStep = performance.now();
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
-  exitDoor = createExitDoor(exitRandom, wanderer);
+  exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
   stageCelebrationUntil = 0;
   updateWandererLives();
+  updateStats();
 
   try {
     localStorage.setItem('vector-blocks-wanderer', String(wandererEnabled));
@@ -640,8 +645,10 @@ function lockPiece(): void {
 
   if (cleared > 0) {
     combo = comboEnabled ? getNextCombo(combo, cleared) : 0;
-    score += (rewards[cleared] ?? 800) * level
-      + (comboEnabled ? getComboBonus(combo, level) : 0);
+    if (!wandererEnabled) {
+      score += (rewards[cleared] ?? 800) * level
+        + (comboEnabled ? getComboBonus(combo, level) : 0);
+    }
     const previousLines = lines;
     const previousLevel = level;
     lines += cleared;
@@ -815,6 +822,8 @@ function updateStats(): void {
   bonusItemsElement.textContent = String(bonusItemsCollected).padStart(2, '0');
   slowMotionButton.disabled = bonusItemsCollected === 0 || paused || gameOver;
   bottomRowZapButton.disabled = bonusItemsCollected === 0 || paused || gameOver;
+  wandererStageStatus.hidden = !wandererEnabled;
+  wandererStageStatus.textContent = `STAGE ${String(wandererStage).padStart(2, '0')}`;
   const elapsedMs = playedTimeMs + (
     !paused && !gameOver
       ? Math.max(0, performance.now() - playSegmentStartedAt)
@@ -893,10 +902,11 @@ function restart(): void {
   gameOver = false;
   wanderer = createWanderer();
   wandererHealth = createWandererHealth();
+  wandererStage = 1;
   updateWandererLives();
   lastWandererStep = performance.now();
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
-  exitDoor = createExitDoor(exitRandom, wanderer);
+  exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
   stageCelebrationUntil = 0;
   lockStartedAt = null;
   shapeShiftStartedAt = performance.now();
@@ -1226,8 +1236,11 @@ function render(time: number): void {
       if (wandererHealth.lives === 0) finishGame();
 
       if (!gameOver && hasReachedExit(wanderer, exitDoor)) {
-        exitDoor = createExitDoor(exitRandom, wanderer);
+        score += getWandererStageReward(wandererStage);
+        wandererStage += 1;
+        exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
         stageCelebrationUntil = time + 1200;
+        updateStats();
       }
     }
 
