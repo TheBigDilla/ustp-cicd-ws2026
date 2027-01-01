@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, createBoard, ROWS } from './game-logic';
+import {
+  COLUMNS,
+  createBoard,
+  createBonusCell,
+  createIceCell,
+  ROWS,
+} from './game-logic';
 import {
   advanceWanderer,
+  collectWandererGems,
   createExitDoor,
   createWandererHealth,
   createWanderer,
@@ -73,6 +80,37 @@ describe('wanderer movement', () => {
       x: 3,
       y: 5,
       direction: 1,
+    });
+  });
+
+  describe('wanderer gems', () => {
+    it('collects a gem from the block it walks over without removing the block', () => {
+      const board = createBoard();
+      board[ROWS - 1][1] = createBonusCell('T');
+
+      expect(collectWandererGems(
+        { x: 1, y: ROWS - 2, direction: 1 },
+        board,
+      )).toBe(1);
+      expect(board[ROWS - 1][1]).toBe('T');
+      expect(collectWandererGems(
+        { x: 1, y: ROWS - 2, direction: 1 },
+        board,
+      )).toBe(0);
+    });
+
+    it('keeps ice durability when collecting a gem on an ice block', () => {
+      const board = createBoard();
+      board[ROWS - 1][1] = createIceCell('I', true);
+
+      expect(collectWandererGems(
+        { x: 1, y: ROWS - 2, direction: 1 },
+        board,
+      )).toBe(1);
+      expect(board[ROWS - 1][1]).toEqual({
+        type: 'I',
+        remainingClears: 2,
+      });
     });
   });
 

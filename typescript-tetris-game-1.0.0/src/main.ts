@@ -46,6 +46,7 @@ import { TimedEventScheduler } from './timed-event-scheduler';
 import { getSoundProfile } from './sound-effects';
 import {
   advanceWanderer,
+  collectWandererGems,
   createExitDoor,
   createWanderer,
   createWandererHealth,
@@ -622,7 +623,7 @@ function lockPiece(): void {
 
   const result = clearCompletedLines(board);
   board = result.board;
-  bonusItemsCollected += result.collectedBonusItems;
+  if (!wandererEnabled) bonusItemsCollected += result.collectedBonusItems;
   const clearedLines: ClearedLine[] = result.clearedLines;
 
   const cleared = clearedLines.length;
@@ -1015,6 +1016,17 @@ function drawBoard(time: number): void {
         context.lineWidth = 1.5;
         context.strokeRect(px + 4, py + 4, CELL - 8, CELL - 8);
       }
+
+      if (wandererEnabled && isBonusCell(cell)) {
+        context.fillStyle = '#ffd166';
+        context.beginPath();
+        context.moveTo(px + CELL / 2, py + CELL / 2 - 5);
+        context.lineTo(px + CELL / 2 + 5, py + CELL / 2);
+        context.lineTo(px + CELL / 2, py + CELL / 2 + 5);
+        context.lineTo(px + CELL / 2 - 5, py + CELL / 2);
+        context.closePath();
+        context.fill();
+      }
     })
   );
 
@@ -1221,6 +1233,11 @@ function render(time: number): void {
       wanderer = step.wanderer;
       wandererHealth = step.health;
       lastWandererStep = time;
+      const collectedGems = collectWandererGems(wanderer, board);
+      if (collectedGems > 0) {
+        bonusItemsCollected += collectedGems;
+        updateStats();
+      }
 
       if (step.lostLife) updateWandererLives();
       if (wandererHealth.lives === 0) finishGame();
