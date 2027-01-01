@@ -1,4 +1,4 @@
-import { COLUMNS, ROWS } from './game-logic';
+import { COLUMNS, ROWS, isBonusCell, isIceCell } from './game-logic';
 import type { Board, Piece } from './game-logic';
 
 export type Wanderer = {
@@ -65,6 +65,22 @@ export function getWandererStageReward(stage: number): number {
 
 export function hasReachedExit(wanderer: Wanderer, door: ExitDoor): boolean {
   return wanderer.x === door.x && wanderer.y === door.y;
+}
+
+export function collectWandererGems(wanderer: Wanderer, board: Board): number {
+  let collected = 0;
+
+  for (const y of [wanderer.y, wanderer.y + 1]) {
+    const cell = board[y]?.[wanderer.x];
+    if (!isBonusCell(cell)) continue;
+
+    board[y][wanderer.x] = isIceCell(cell)
+      ? { type: cell.type, remainingClears: cell.remainingClears }
+      : cell.type;
+    collected += 1;
+  }
+
+  return collected;
 }
 
 export function stepWanderer(wanderer: Wanderer, board: Board): Wanderer {
