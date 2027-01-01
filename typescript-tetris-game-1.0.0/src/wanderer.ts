@@ -27,6 +27,7 @@ export type WandererStep = {
 export const WANDERER_STEP_INTERVAL_MS = 350;
 export const WANDERER_MAX_LIVES = 3;
 export const WANDERER_SAFE_FALL_CELLS = 3;
+export const WANDERER_STAGE_SCORE = 1000;
 
 export function createWandererHealth(): WandererHealth {
   return {
@@ -43,14 +44,23 @@ export function createWanderer(): Wanderer {
 export function createExitDoor(
   random: () => number,
   avoid?: Pick<Wanderer, 'x' | 'y'>,
+  stage = 1,
 ): ExitDoor {
-  const door = { x: random() < 0.5 ? 0 : COLUMNS - 1, y: ROWS - 1 };
+  const stageHeight = Math.min(ROWS, Math.max(1, Math.floor(stage)));
+  const door = {
+    x: random() < 0.5 ? 0 : COLUMNS - 1,
+    y: ROWS - stageHeight,
+  };
 
   if (avoid?.x === door.x && avoid.y === door.y) {
     door.x = door.x === 0 ? COLUMNS - 1 : 0;
   }
 
   return door;
+}
+
+export function getWandererStageReward(stage: number): number {
+  return stage * WANDERER_STAGE_SCORE;
 }
 
 export function hasReachedExit(wanderer: Wanderer, door: ExitDoor): boolean {
