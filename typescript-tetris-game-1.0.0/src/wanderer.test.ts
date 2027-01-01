@@ -13,6 +13,7 @@ import {
   createWandererHealth,
   createWanderer,
   damageWanderer,
+  getWandererStageReward,
   hasReachedExit,
   pieceOverlapsWanderer,
   stepWanderer,
@@ -20,6 +21,7 @@ import {
   type WandererStep,
   WANDERER_MAX_LIVES,
   WANDERER_SAFE_FALL_CELLS,
+  WANDERER_STAGE_SCORE,
 } from './wanderer';
 
 describe('wanderer movement', () => {
@@ -53,6 +55,19 @@ describe('wanderer movement', () => {
         x: COLUMNS - 1,
         y: ROWS - 1,
       });
+    });
+
+    it('places each new stage door one row higher, up to the top edge', () => {
+      expect(createExitDoor(() => 0, undefined, 2)).toEqual({
+        x: 0,
+        y: ROWS - 2,
+      });
+      expect(createExitDoor(() => 0, undefined, ROWS + 1).y).toBe(0);
+    });
+
+    it('awards more points for clearing later stages', () => {
+      expect(getWandererStageReward(1)).toBe(WANDERER_STAGE_SCORE);
+      expect(getWandererStageReward(2)).toBe(WANDERER_STAGE_SCORE * 2);
     });
 
     it('avoids placing a new door under the wanderer', () => {
