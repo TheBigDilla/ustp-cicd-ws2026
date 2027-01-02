@@ -52,10 +52,12 @@ import {
   createWandererHealth,
   damageWanderer,
   getWandererStageReward,
+  hasClearedPathBelowWanderer,
   hasReachedExit,
   pieceOverlapsWanderer,
   WANDERER_MAX_LIVES,
   WANDERER_STEP_INTERVAL_MS,
+  WANDERER_SURPRISE_DURATION_MS,
 } from './wanderer';
 
 
@@ -198,6 +200,7 @@ let exitRandom = createSeededRandom(`${dailySeed}-exit`);
 let wandererStage = 1;
 let exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
 let stageCelebrationUntil = 0;
+let wandererSurprisedUntil = 0;
 let windDirection: -1 | 1 = windRandom() < 0.5 ? -1 : 1;
 let gravityFlipped = false;
 let gravityFlipPending = false;
@@ -415,6 +418,7 @@ wandererToggle.addEventListener('change', () => {
   wandererHealth = createWandererHealth();
   wandererStage = 1;
   lastWandererStep = performance.now();
+  wandererSurprisedUntil = 0;
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
   exitDoor = createExitDoor(exitRandom, wanderer, wandererStage);
   stageCelebrationUntil = 0;
@@ -635,6 +639,16 @@ function lockPiece(): void {
 
   if (cleared > 0) {
     playSound('clear');
+    if (
+      wandererEnabled &&
+      hasClearedPathBelowWanderer(
+        wanderer,
+        board,
+        clearedLines.map(({ y }) => y),
+      )
+    ) {
+      wandererSurprisedUntil = performance.now() + WANDERER_SURPRISE_DURATION_MS;
+    }
     lineClearEffect = {
       rows: clearedLines.map(({ y }) => y),
       particles: createLineClearParticles(clearedLines),
@@ -904,6 +918,7 @@ function restart(): void {
   wanderer = createWanderer();
   wandererHealth = createWandererHealth();
   wandererStage = 1;
+  wandererSurprisedUntil = 0;
   updateWandererLives();
   lastWandererStep = performance.now();
   exitRandom = createSeededRandom(`${dailySeed}-exit`);
@@ -1076,7 +1091,7 @@ function drawBoard(time: number): void {
 
   if (wandererEnabled) {
     drawExitDoor();
-    drawWanderer();
+    drawWanderer(time);
 
     if (time < stageCelebrationUntil) {
       context.fillStyle = 'rgba(12, 16, 26, 0.82)';
@@ -1114,9 +1129,18 @@ function drawExitDoor(): void {
   context.fill();
 }
 
-function drawWanderer(): void {
+function drawWanderer(time: number): void {
   const x = wanderer.x * CELL;
-  const y = wanderer.y * CELL;
+  const jumpProgress = Math.max(
+    0,
+    Math.min(
+      1,
+      (WANDERER_SURPRISE_DURATION_MS - (wandererSurprisedUntil - time))
+        / WANDERER_SURPRISE_DURATION_MS,
+    ),
+  );
+  const jumpHeight = Math.sin(jumpProgress * Math.PI) * 7;
+  const y = wanderer.y * CELL - jumpHeight;
   const facingX = wanderer.direction === 1 ? 18 : 8;
 
   context.fillStyle = '#ffd166';

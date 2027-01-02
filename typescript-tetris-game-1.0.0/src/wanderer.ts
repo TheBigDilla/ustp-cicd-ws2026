@@ -28,6 +28,7 @@ export const WANDERER_STEP_INTERVAL_MS = 350;
 export const WANDERER_MAX_LIVES = 3;
 export const WANDERER_SAFE_FALL_CELLS = 3;
 export const WANDERER_STAGE_SCORE = 1000;
+export const WANDERER_SURPRISE_DURATION_MS = 450;
 
 export function createWandererHealth(): WandererHealth {
   return {
@@ -65,6 +66,17 @@ export function getWandererStageReward(stage: number): number {
 
 export function hasReachedExit(wanderer: Wanderer, door: ExitDoor): boolean {
   return wanderer.x === door.x && wanderer.y === door.y;
+}
+
+export function hasClearedPathBelowWanderer(
+  wanderer: Wanderer,
+  board: Board,
+  clearedRows: readonly number[],
+): boolean {
+  const supportY = wanderer.y + 1;
+  return supportY < ROWS
+    && clearedRows.includes(supportY)
+    && board[supportY][wanderer.x] === null;
 }
 
 export function collectWandererGems(wanderer: Wanderer, board: Board): number {
