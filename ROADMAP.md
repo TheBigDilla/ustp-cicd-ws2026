@@ -63,7 +63,7 @@ On 2026-12-28 the plan for days 19 to 30 was changed. The game turns into **The 
 | 21 | Danger and lives: the wanderer has three hearts. It loses one when a piece locks on top of it or when it falls more than three cells. Zero hearts ends the game | done |
 | 22 | Stages: a stage counter, each stage places the door higher or farther away, and the score now comes mainly from cleared stages instead of lines | done |
 | 23 | Gems: bonus items from day 16 become gems that the wanderer collects by walking over them | done |
-| 24 | Line clears as a tool: clearing a line under the wanderer lets it fall, so lines open paths, and the wanderer reacts with a short jump of surprise | planned |
+| 24 | Line clears as a tool: clearing a line under the wanderer lets it fall, so lines open paths, and the wanderer reacts with a short jump of surprise | done |
 | 25 | The world pushes back: wind from day 13 pushes the wanderer one cell, and the gravity flip from day 8 makes it float one row up | planned |
 | 26 | Crawler: a small enemy walks on the stack. Touching it costs a heart. Dropping a piece on it removes it | planned |
 | 27 | Ladder piece: a rare vertical piece that the wanderer can climb up | planned |

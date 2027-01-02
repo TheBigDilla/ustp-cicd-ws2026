@@ -4,6 +4,7 @@ import {
   createBoard,
   createBonusCell,
   createIceCell,
+  clearCompletedLines,
   ROWS,
 } from './game-logic';
 import {
@@ -14,6 +15,7 @@ import {
   createWanderer,
   damageWanderer,
   getWandererStageReward,
+  hasClearedPathBelowWanderer,
   hasReachedExit,
   pieceOverlapsWanderer,
   stepWanderer,
@@ -95,6 +97,36 @@ describe('wanderer movement', () => {
       x: 3,
       y: 5,
       direction: 1,
+    });
+  });
+
+  describe('line clears beneath the Wanderer', () => {
+    it('opens a path and lets the Wanderer fall into the gap', () => {
+      const board = createBoard();
+      board[ROWS - 1].fill('T');
+      const result = clearCompletedLines(board);
+      const wanderer = { x: 3, y: ROWS - 2, direction: 1 as const };
+
+      expect(hasClearedPathBelowWanderer(
+        wanderer,
+        result.board,
+        result.clearedLines.map(({ y }) => y),
+      )).toBe(true);
+      expect(stepWanderer(wanderer, result.board).y).toBe(ROWS - 1);
+    });
+
+    it('does not open a path if a block still supports the Wanderer', () => {
+      const board = createBoard();
+      board[ROWS - 2][3] = 'T';
+      board[ROWS - 1].fill('T');
+      const result = clearCompletedLines(board);
+      const wanderer = { x: 3, y: ROWS - 3, direction: 1 as const };
+
+      expect(hasClearedPathBelowWanderer(
+        wanderer,
+        result.board,
+        result.clearedLines.map(({ y }) => y),
+      )).toBe(false);
     });
   });
 
